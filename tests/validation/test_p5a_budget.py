@@ -24,10 +24,13 @@ def test_price_book_exact_decimal_and_missing_model_refusal():
         with pytest.raises(ValueError): book.cost('fake',input_tokens,output_tokens)
 
 
-def test_committed_price_template_has_no_unmeasured_prices():
+def test_committed_prices_match_p5c_owner_authorization():
     import json
     path=Path(__file__).resolve().parents[2]/'configs/model_prices.json'
-    assert json.loads(path.read_text())['models']=={}
+    assert json.loads(path.read_text())['models']=={
+        'gpt-6-luna': {'input_per_million':'0.10','output_per_million':'0.50','cached_input_per_million':'0.01'},
+        'gpt-6-sol': {'input_per_million':'2','output_per_million':'10','cached_input_per_million':'0.20'},
+    }
 
 
 def test_empty_price_table_refuses_before_actual_spend(tmp_path):
