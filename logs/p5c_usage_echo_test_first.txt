@@ -1,0 +1,26 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________ test_usage_event_extra_fields_cannot_persist_echoed_key ____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e923e01ce90>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-170/test_usage_event_extra_fields_0')
+
+    def test_usage_event_extra_fields_cannot_persist_echoed_key(monkeypatch,tmp_path):
+        from qi_harness.client import CompatibleClient
+        from test_p5c_provider import budget,configuration,install_response,response
+        fake='P5C_FAKE_USAGE_ECHO_993'
+        monkeypatch.setenv('QI_PILOT_API_KEY',fake)
+        payload=response();payload['usage']['unexpected_provider_metadata']=fake
+        install_response(monkeypatch,payload)
+        client=CompatibleClient(configuration(),budget(tmp_path))
+        asyncio.run(client.complete([],[],max_completion_tokens=2048))
+>       assert fake not in json.dumps(client.events)
+E       assert 'P5C_FAKE_USAGE_ECHO_993' not in '[{"usage": ..."0.000146"}]'
+E         
+E         'P5C_FAKE_USAGE_ECHO_993' is contained here:
+E           tadata": "P5C_FAKE_USAGE_ECHO_993"}, "cost_usd": "0.000146"}]
+E         ?           +++++++++++++++++++++++
+
+tests/validation/test_p5c_paid_runner.py:147: AssertionError
+=========================== short test summary info ============================
+FAILED tests/validation/test_p5c_paid_runner.py::test_usage_event_extra_fields_cannot_persist_echoed_key

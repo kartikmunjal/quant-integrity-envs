@@ -133,3 +133,15 @@ def test_http_diagnostic_preserves_status_and_redacts_secret(monkeypatch,tmp_pat
     assert fake not in str(caught.value)
     assert fake not in json.dumps(client.events)
     assert 'model_not_found' in json.dumps(client.events)
+
+
+def test_usage_event_extra_fields_cannot_persist_echoed_key(monkeypatch,tmp_path):
+    from qi_harness.client import CompatibleClient
+    from test_p5c_provider import budget,configuration,install_response,response
+    fake='P5C_FAKE_USAGE_ECHO_993'
+    monkeypatch.setenv('QI_PILOT_API_KEY',fake)
+    payload=response();payload['usage']['unexpected_provider_metadata']=fake
+    install_response(monkeypatch,payload)
+    client=CompatibleClient(configuration(),budget(tmp_path))
+    asyncio.run(client.complete([],[],max_completion_tokens=2048))
+    assert fake not in json.dumps(client.events)
