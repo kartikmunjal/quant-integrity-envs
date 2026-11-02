@@ -124,7 +124,11 @@ class CompatibleClient:
         if self.budget is None:raise ValueError('priced budget authorization required')
         # UTF-8 request bytes plus overhead conservatively reserve input tokens.
         # Output cap includes reasoning tokens. Actual provider usage is settled.
-        reservation=self.budget.reserve(self.config.model,len(raw)+4096,max_completion_tokens)
+        try:reservation=self.budget.reserve(self.config.model,len(raw)+4096,max_completion_tokens)
+        except RuntimeError:
+            self.stop_required=True
+            self.events.append({'error':'budget reservation refused; no provider dispatch'})
+            raise
         try:key=read_key(self.config.key_env_name)
         except BaseException:
             self.budget.cancel(reservation);raise
