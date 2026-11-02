@@ -1,1 +1,1 @@
-current_phase: M2 packaging complete, awaiting owner; local main merge and generated documentation validated; 865 tests passed, 38 skipped; spend0; no push; owner scan then git push origin main
+current_phase: P5c blocked before smoke; Step1 independently tested and committed on pilot; QI_PILOT_API_KEY unavailable; 0 paid calls, $0 spend; CLI still locked; resume remaining P5c implementation only after owner supplies environment credential; no push
