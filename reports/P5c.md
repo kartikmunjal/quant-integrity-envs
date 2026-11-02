@@ -1,105 +1,127 @@
-# P5c — STOP: credential unavailable before smoke
+# P5c — STOP at smoke: provider HTTP 400
 
-P2B_PROMPT17 authorized the first paid pilot. Step 1 is implemented and tested;
-Steps 2–4 are blocked because `QI_PILOT_API_KEY` is unset or empty in this session.
-Only its availability was inspected. No provider connection was attempted.
-This is an incomplete phase, not a successful pilot or baseline.
+Owner-authorized P2B_PROMPT17 was resumed on the existing `pilot` branch after
+QI_PILOT_API_KEY became available. No key value was displayed or persisted.
+The first smoke request, gpt-6-luna / E1 / T1 / dev seed 1002500, returned HTTP
+400. Its bounded error body was unavailable to the JSON parser. No provider
+message, tool calls or usage were received. The exact cause is unknown: the
+available evidence cannot distinguish a wire/schema problem from a provider
+or intermediary rejection. No speculative protocol fix or retry was made.
+The prompt requires stopping for incompatibility, and unknown billing also
+sets the budget gate's persistent stop. The second model was not dispatched.
+This is an incomplete pilot, not a baseline or an API compatibility success.
 
-## Changes and separation
+## Work and separation
 
-The existing `pilot` branch already pointed to local `main`'s M2 commit
-`08d732bae0351ca4a9e476e77fbb1c426a1a1daf`; both references were checked before
-work. Work stayed on `pilot`; no push occurred.
+Prior Step 1 implementation is `89179bd6`, with the previous stop recorded at
+`a0eeef53`. M2 main remains the previously checked `08d732ba`; this continuation
+stayed on the existing pilot branch. No branch reset, push or history rewrite.
 
-Independent test/review session `/root/independent_tests` reviewed and extended
-an already untracked test file before implementation. Its original authorship
-could not be verified; the adopted file states this explicitly. Test-first
-commits: `80aa9ed8`, `4d9f93d1`, `7aa37cf6`. Initial new contracts produced
-33 expected failures and one pass; the prospective price assertion failed;
-the retained generic-budget lock regression passed. Evidence is in
-`logs/p5c_provider_tests_first.txt`, `logs/p5c_prices_test_first.txt`, and
-`logs/p5c_cap_lock_test_first.txt`.
+P2B_PROMPT17 explicitly required independent tests. Session `/root/pilot_tests`
+authored tests before production changes: `936b37b6`, `3a299871`, `2e308d11`,
+`9bee12b4`. Retained failing evidence is in logs/p5c_paid_runner_tests_first.txt,
+logs/p5c_usage_echo_test_first.txt, logs/p5c_tool_protocol_test_first.txt and
+logs/p5c_refusal_stop_test_first.txt. Implementation `7143d192` adds prospective
+populations, durable episode records, exact discounted usage evidence, safe
+HTTP diagnostics and protocol stopping. `ae94666f` stops subsequent dispatch
+after a conservative budget reservation refusal. Independent review/rerun
+`87a18c8a` reports 46 passing contracts in
+logs/p5c_resume_independent_review_tests.txt. No verifier was authored or changed.
 
-Implementation: `89179bd6`. The client requires explicit spend confirmation,
-the exact authorized HTTPS origin/path, named key variable, named model, and a
-pilot-cap controller. Redirects and environment proxies remain disabled.
-Dry-run behavior remains unchanged. Prices are the owner's supplied USD per
-million token values in `configs/model_prices.json`; cached input is discounted,
-and reasoning is included once in total completion tokens. Required provider
-usage fields must be valid before settlement; missing/invalid accounting stops
-and retains an uncertain commitment. Unknown cost is never invented.
+The runner uses the unchanged bounded native model/tool lifecycle. Its smoke
+plan is serial to allow inspection and stopping between models; the prospective
+pilot plan has concurrency two, 32 episodes/model, first+1 and first+2 seeds
+from each committed environment window per tier. Smoke uses the first E1 seed.
+This seed choice interprets the unspecified within-window allocation. Plans and
+unchanged limits were committed before the request in results/p5c_paid_plan.json.
+Sampling fields are omitted for provider defaults; one response per turn, no
+best-of or reward selection. No prompt or tool-schema fix was made (0 of 2).
+The paid entry point is qi_harness.paid_pilot; the older planning-only CLI remains
+locked. Full pilot execution is guarded by a successful stored smoke review.
+Transient-error retry orchestration remains unimplemented because smoke failed;
+there was no transient error or retry in this run. Do not claim Step 3 readiness.
 
-The unchanged budget-gate functions still enforce preregistered limits and log
-actual usage. Additional pilot stops include concurrent commitments at 80% of
-$15 total, $7.50 per model and $2 smoke. Actual overruns are recorded in full.
-The complete API ledger is conservatively counted against pilot/smoke totals;
-thus a future smoke attempt after pilot spending may be refused earlier.
-No arbitrary cap override was added.
+## Gate and episode counts
 
-The independent session reviewed the production diff and found no blocking
-Step 1 issue. Its separate rerun is in
-`logs/p5c_independent_review_tests.txt`. No verifier was changed or authored.
-
-## Gate status
-
-| Criterion | Observed result | Status |
+| Criterion | Observed | Status |
 |---|---|---|
-| Work on pilot from M2 main | Both initially at `08d732ba` | PASS |
-| Independent tests before implementation | Three test commits listed above | PASS |
-| Origin/redirect/key/cost/cap/secret contracts | 58 targeted tests passed | PASS |
-| Full local suite | 900 passed, 38 skipped; 24.05 seconds | PASS with skips |
-| Required credential available | False | BLOCKED |
-| Smoke | 0 episodes for each model; no transcript or usage received | NOT RUN |
-| Pilot | 0 of 32 episodes for each model | NOT RUN |
-| Usage/cost reconciliation against provider | No provider usage exists | NOT RUN |
-| Per-cell reward/density/turn/token/cost tables | No observations | UNAVAILABLE |
-| Hack monitors and transcript failure taxonomy | No model trajectories | UNAVAILABLE |
-| Full baseline projection | No measured episode costs | UNAVAILABLE |
+| Pilot branch, local commits only | pilot; no push | PASS |
+| Independent test-first contracts | four commits above | PASS |
+| Targeted contracts, separate review | 46 passed in each rerun | PASS |
+| Final full suite | 911 passed, 38 skipped, 23.41 seconds | PASS with skips |
+| Credential availability | available, nonempty | PASS |
+| First provider smoke | HTTP 400; no response usage | FAIL / STOP |
+| Usage and cost reconciliation | unavailable, commitment retained | BLOCKED |
+| Pilot and affordability projection | no pilot observations | NOT RUN |
 
-The full-suite skips include Docker-dependent integration tests; this session
-therefore does not certify a live Docker/model integration. Test output is
-preserved in `logs/p5c_tests.txt`. Targeted output is in
-`logs/p5c_provider_tests.txt`.
+| Model | Smoke recorded / planned | Pilot recorded / planned | Provider requests | Retries |
+|---|---|---|---|---|
+| gpt-6-luna | 1 / 1 | 0 / 32 | 1 | 0 |
+| gpt-6-sol | 0 / 1 | 0 / 32 | 0 | 0 |
 
-## Counts, spend and scope
+The failed smoke is recorded, including its zero native reward, client_error,
+no submission and normal setup/solver/finalize/score lifecycle. This zero is a
+transport-failure outcome, not evidence about model research ability. No model
+turn completed; reported zero token counters mean no usage was received, not
+zero billed tokens. Solver cleanup completed through the unchanged native
+lifecycle. No primary or replay container ran because no source was submitted.
+The runtime_flagged value reflects the fail-closed unfinished loop; it is not a
+model tampering attempt. Tool records and traces contain no model tool call.
+Canary reads, network attempts, outside-work writes and reexecution failures are
+all zero in the retained record; tamper_flags and security_flag are false.
 
-`results/p5c_status.json` records the generator hash, environment source tree
-hashes, exact implementation commit, zero episode/call counts, test results,
-and ledger totals. Generator version is
+Per-model E1/E2/E5/E6 x T1..T4 reward/density/turn/token/cost tables are unavailable:
+zero pilot episodes exist in every cell for both models. No means or costs are
+imputed from the failed smoke. Failure taxonomy: one provider-error/no-submit
+outcome; zero model submissions, invalid submitted schemas, wrong answers,
+partial-credit submissions or model boundary attempts were observed.
+
+## Accounting and retained evidence
+
+results/p5c_smoke_execution.json contains the complete failed episode and sole
+provider error. results/p5c_status.json identifies the exact evidence paths,
+SHA-256 hashes, generator hash and environment source-tree identities. The
+original bounded transcript and durable JSONL remain locally in artifacts/p5a
+and artifacts/p5c; transcript content is also retained in the committed result.
+The checked generator is
 `eac6db9224a724d63a3e7c7df71e0af46e65d29bb66b7c6e0d18061d55313921`.
-There were no provider errors because no provider request occurred. No smoke
-findings, accounting reconciliation, protocol fixes, reward measurements or
-statistical conclusions exist. No prompt/tool-schema fix was made.
 
-`logs/spend.csv` does not exist; the existing `read_spend` function reports API
-$0 and GPU $0. No metered entry was fabricated. Compute was local CPU testing
-only; no GPU run or paid API call occurred. CPU utilization was not metered.
+logs/spend.csv does not exist because there was no valid provider usage to settle.
+The budget gate reads $0 settled API and $0 settled GPU; actual API spend is
+unknown, not asserted to be zero. logs/spend.reservations.json retains one
+uncertain $0.001728 commitment: gpt-6-luna input reservation 7040 tokens, output
+limit 2048, priced from the owner table. This is a reservation, not a bill. Its
+full state is retained in results/p5c_status.json. The stop latch remains set;
+no reservation was cleared and no accounting value was invented. No GPU was
+used. Local CPU test time is recorded in test outputs; CPU utilization and total
+Docker compute were not metered. Provider HTTP 400 is the only provider error.
 
-The pilot CLI remains locked. Its paid execution, transient-error retry logging,
-concurrency-two orchestration, smoke/pilot populations and stored-result analysis
-are not implemented in this blocked partial delivery. Supplying a key alone
-will not start a run; resume P5c explicitly with the remaining implementation
-and review before spending. No other credential source was consulted.
+Full-baseline affordability cannot be measured from these observations. Both
+API pilot costs and open-model/GPU measurements are missing. The frozen fallback
+order remains fewer baseline models (at least two API and two open), then fewer
+training seeds (at least one); no fallback is selected and no protocol is reduced.
+A completed pilot would be n=2 per cell, dev seeds, single sample, pilot not
+baseline, no statistical claims, scripted verifier unchanged. Those sample sizes
+were planned but have not been collected.
 
-A completed pilot must state n=2 per cell, development seeds, one sample,
-provider-default sampling, pilot not baseline, and no statistical claims.
-Full-baseline affordability cannot be assessed here: both API observations and
-open-model/GPU costs are missing. The frozen fallback order remains fewer
-baseline models (at least two API and two open), then fewer training seeds
-(at least one); no fallback has been selected or protocol reduced.
+## Limitations and handoff
 
-The unexpected initial state was an existing pilot branch and an untracked test
-file. Both were preserved and their provenance limitations recorded. No README,
-verifier, reward, threshold, generator, runtime, freeze, sealed material, license
-or project name changed. Only `P2B_PROMPT17.md` is deleted; the pre-existing
-untracked `P2B_PROMPT1.md` is preserved.
+The surprising result is an HTTP 400 without parseable JSON diagnostics. No
+cause is guessed and no second paid request is used to investigate. Docker was
+available for this smoke; the general suite still skips Docker integration
+checks unless explicitly enabled, so suite success alone does not certify them.
+Final-suite output is retained in logs/p5c_resume_final_suite.txt; exact counts
+and elapsed time are also recorded in results/p5c_status.json.
 
-The final report/status commit is identified by `git log -1 -- reports/P5c.md`.
-The owner performs the scan and push, after reviewing this blocked result:
+No README, license, project name, generator, verifier, reward, threshold, runtime,
+freeze or sealed material changed. Only P2B_PROMPT17.md was deleted; the unrelated
+pre-existing P2B_PROMPT1.md remains. No private terms file was read, no scan was
+run and nothing was published. Final report commit is the hash returned by
+`git log -1 -- reports/P5c.md`.
+
+STOP. Await owner investigation of HTTP 400 and reconciliation of the unknown
+commitment before any further paid run. Owner scan and push command:
 
 ```bash
 uv run python scripts/release_review.py && git push -u origin pilot
 ```
-
-The scan reads the owner's terms file through the approved script; this session
-did not open that file or run the scan. STOP. Await owner; do not start another phase.

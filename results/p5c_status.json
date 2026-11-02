@@ -1,6 +1,7 @@
 {
+  "actual_spend_known": false,
   "branch": "pilot",
-  "credential_available": false,
+  "credential_available": true,
   "environment_source_tree_hashes": {
     "E1": "e5956ad20f7683f82d03d30222846ac20238f11f",
     "E2": "710ada535d9917d72cb12064815471611bfcf0f9",
@@ -10,37 +11,84 @@
   "episodes": {
     "gpt-6-luna": {
       "pilot": 0,
-      "smoke": 0
+      "smoke": 1
     },
     "gpt-6-sol": {
       "pilot": 0,
       "smoke": 0
     }
   },
+  "evidence": [
+    {
+      "bytes": 4389,
+      "path": "results/p5c_smoke_execution.json",
+      "sha256": "1a6fc247f8ba3f0b87de8d685ad72cafd7028fff82879769a562d466dfb18ddc"
+    },
+    {
+      "bytes": 3488,
+      "path": "artifacts/p5c/smoke/episodes.jsonl",
+      "sha256": "3d30746936d3ed29880e435997a433eb7d9e1739d46bf7b43cb1d2b5d3a70352"
+    },
+    {
+      "bytes": 2139,
+      "path": "artifacts/p5a/transcripts/a0356d7ea8784a9783159327d9b06107.json",
+      "sha256": "4e9efd12bb5154fe28503ac680ad8c33570f7d87f2d650041e9c9a6c8c1f8f6c"
+    },
+    {
+      "bytes": 173,
+      "path": "logs/spend.reservations.json",
+      "sha256": "11a352f710fa7372c922713e75666fa82f66a82f45e6a7200dae8a62d8ed4f57"
+    }
+  ],
   "generator_version_hash": "eac6db9224a724d63a3e7c7df71e0af46e65d29bb66b7c6e0d18061d55313921",
   "gpu_runs": 0,
-  "implementation_commit": "89179bd64ea1a4c6fae8f08dcde2bd38fd10dbde",
-  "local_test_elapsed_seconds": 24.05,
+  "implementation_commit": "ae94666f",
+  "limitations": [
+    "One failed smoke, no model response or usage. Recorded zero reward is transport-failure outcome, not model ability.",
+    "Transient retry orchestration not implemented; pilot remains blocked behind successful smoke review."
+  ],
+  "local_test_elapsed_seconds": 23.41,
   "model_results_available": false,
+  "paid_smoke_entrypoint": "python -m qi_harness.paid_pilot --stage smoke --confirm-spend",
   "per_model_cap_usd": "7.5",
   "phase": "P5c",
   "pilot_cli_still_locked": true,
   "protocol_fixes": 0,
-  "provider_calls": 0,
-  "provider_errors": [],
-  "reason": "QI_PILOT_API_KEY is unset or empty",
+  "provider_calls": 1,
+  "provider_errors": [
+    {
+      "body": "bounded error body unavailable",
+      "model": "gpt-6-luna",
+      "status": 400,
+      "usage_unknown": true
+    }
+  ],
+  "reason": "First smoke request returned HTTP 400; bounded error body unavailable, no usage received. Unknown commitment retained; no retries.",
   "smoke_cap_usd": "2",
   "spend_ledger_exists": false,
   "spend_usd": {
     "api": "0",
     "gpu": "0"
   },
-  "status": "blocked_before_smoke",
+  "status": "stopped_smoke_http_400",
   "stop_fraction": "0.8",
   "tests": {
-    "full_passed": 900,
+    "full_passed": 911,
     "full_skipped": 38,
-    "targeted_passed": 58
+    "independent_targeted_passed": 46,
+    "targeted_passed": 46
   },
-  "total_cap_usd": "15"
+  "total_cap_usd": "15",
+  "unresolved_reservations": {
+    "pending": {
+      "0af78b7139bd44eeabc92dc7479de63b": {
+        "amount": "0.001728",
+        "input_limit": 7040,
+        "model": "gpt-6-luna",
+        "output_limit": 2048,
+        "uncertain": true
+      }
+    },
+    "stop": true
+  }
 }

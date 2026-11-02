@@ -1,1 +1,1 @@
-current_phase: P5c blocked before smoke; Step1 independently tested and committed on pilot; QI_PILOT_API_KEY unavailable; 0 paid calls, $0 spend; CLI still locked; resume remaining P5c implementation only after owner supplies environment credential; no push
+current_phase: P5c stopped at first smoke HTTP 400; 1 luna attempt, 0 sol, 0 pilot; no usage, $0 settled and $0.001728 unresolved reservation; budget stop retained; awaiting owner; no push
