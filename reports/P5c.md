@@ -17,8 +17,8 @@ could not be verified; the adopted file states this explicitly. Test-first
 commits: `80aa9ed8`, `4d9f93d1`, `7aa37cf6`. Initial new contracts produced
 33 expected failures and one pass; the prospective price assertion failed;
 the retained generic-budget lock regression passed. Evidence is in
-`logs/p5c_provider_tests_first.txt`, `logs/p5c_price_contract_first.txt`, and
-`logs/p5c_cap_lock_contract_first.txt`.
+`logs/p5c_provider_tests_first.txt`, `logs/p5c_prices_test_first.txt`, and
+`logs/p5c_cap_lock_test_first.txt`.
 
 Implementation: `89179bd6`. The client requires explicit spend confirmation,
 the exact authorized HTTPS origin/path, named key variable, named model, and a
