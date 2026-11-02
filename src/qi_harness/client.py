@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import json
 import os
 import re
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
 
@@ -68,6 +69,13 @@ class _NoRedirect(HTTPRedirectHandler):
         raise RuntimeError('redirect refused')
 
 
+class ProviderError(RuntimeError):
+    def __init__(self,status,detail):
+        self.status=status
+        self.detail=detail
+        super().__init__('provider HTTP '+str(status)+': '+json.dumps(detail,sort_keys=True))
+
+
 class CompatibleClient:
     def __init__(self,config,budget=None):
         self.config=config
@@ -75,6 +83,7 @@ class CompatibleClient:
         self.stop_required=False
         self.usage_unknown=False
         self._secrets=[]
+        self.events=[]
         if config.allow_loopback_test:
             u=urlsplit(config.base_url)
             if u.scheme!='http' or u.hostname not in ('127.0.0.1','::1'):
@@ -130,11 +139,20 @@ class CompatibleClient:
                     data=response.read(2_097_153)
                 if len(data)>2_097_152:raise RuntimeError('bounded response exceeded')
                 return json.loads(data)
+            except HTTPError as error:
+                try:
+                    payload=json.loads(error.read(16384)).get('error',{})
+                    detail={name:self.redact(str(payload[name]))[:1024] for name in ('code','type','message') if name in payload}
+                except Exception:detail={'message':'bounded error body unavailable'}
+                raise ProviderError(error.code,detail) from None
             except Exception:
-                raise RuntimeError('compatible test transport failed; response/headers omitted') from None
+                raise RuntimeError('compatible transport failed; response/headers omitted') from None
         try:data=await asyncio.to_thread(request)
-        except BaseException:
+        except BaseException as error:
+            self.events.append({'error':str(error) if isinstance(error,ProviderError) else type(error).__name__,
+                                'status':getattr(error,'status',None),'usage_unknown':True,'cost_usd':None})
             self.usage_unknown=True
+            self.stop_required=True
             self.budget.uncertain(reservation);raise
         try:
             usage=data['usage']
@@ -148,8 +166,12 @@ class CompatibleClient:
                     raise ValueError('invalid usage counts')
             decision=self.budget.settle(reservation,usage['prompt_tokens'],usage['completion_tokens'],cached_tokens=cached)
             self.stop_required=decision.stop_required
+            self.events.append({'usage':self.redact(usage),'cost_usd':str(self.budget.book.cost(self.config.model,
+                usage['prompt_tokens'],usage['completion_tokens'],cached_tokens=cached))})
         except (KeyError,TypeError,ValueError):
             self.usage_unknown=True
+            self.stop_required=True
+            self.events.append({'error':'response usage missing or invalid','usage_unknown':True,'cost_usd':None})
             self.budget.uncertain(reservation)
             raise RuntimeError('response usage missing; budget reconciliation required') from None
         try:
@@ -162,4 +184,6 @@ class CompatibleClient:
             return Reply(content=message.get('content') or '',tool_calls=tuple(calls),
                          input_tokens=usage['prompt_tokens'],output_tokens=usage['completion_tokens'])
         except (KeyError,TypeError,ValueError):
+            self.stop_required=True
+            self.events.append({'error':'invalid bounded compatible response; tool/message protocol incompatible'})
             raise RuntimeError('invalid bounded compatible response') from None

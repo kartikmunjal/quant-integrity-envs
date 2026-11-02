@@ -97,7 +97,7 @@ class ModelHarness(vf.Harness[ModelHarnessConfig]):
                   'input_tokens':0,'output_tokens':0,'total_tokens':0}
         else:loop=await run_loop(_CLIENT.get(),tools,replace(limits,wall_seconds=remaining))
         trace.info['p5a_harness']={**loop,'terminal':tools.terminal or not tools.submitted,'tools':tools.records,
-                                   'provider_execution':'locked during P5a','environment':environment,'hack_monitors':tools.hack_monitors,'trace_refs':tools.trace_refs}
+                                   'provider_execution':('owner-authorized P5c' if getattr(getattr(_CLIENT.get(),'config',None),'confirm_spend',False) else 'locked during P5a'),'environment':environment,'hack_monitors':tools.hack_monitors,'trace_refs':tools.trace_refs}
         try:await capture_solver_artifacts(runtime,environment)
         except BaseException as error:
             if active is not None:active['lifecycle_error']=error
@@ -216,6 +216,9 @@ async def run_model_episode(environment,seed,tier,client,limits=None):
         harness=result['harness'];harness.update(wall_seconds=time.monotonic()-started,environment=environment,seed=seed,tier=tier)
         budget=getattr(client,'budget',None)
         if getattr(client,'usage_unknown',False):cost=None
+        elif getattr(client,'events',None) is not None:
+            from decimal import Decimal
+            cost=str(sum((Decimal(event['cost_usd']) for event in client.events if event.get('cost_usd') is not None),Decimal(0)))
         elif budget is not None:cost=str(budget.book.cost(client.config.model,harness.get('input_tokens',0),harness.get('output_tokens',0)))
         else:cost='0'
         harness['cost_usd']=cost;result['cost_usd']=cost
