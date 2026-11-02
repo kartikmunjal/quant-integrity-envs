@@ -145,3 +145,17 @@ def test_usage_event_extra_fields_cannot_persist_echoed_key(monkeypatch,tmp_path
     client=CompatibleClient(configuration(),budget(tmp_path))
     asyncio.run(client.complete([],[],max_completion_tokens=2048))
     assert fake not in json.dumps(client.events)
+
+
+def test_incompatible_tool_response_stops_smoke_after_settled_usage(monkeypatch,tmp_path):
+    from qi_harness.client import CompatibleClient
+    from test_p5c_provider import budget,configuration,install_response,response
+    monkeypatch.setenv('QI_PILOT_API_KEY','P5C_FAKE_TOOL_PROTOCOL_994')
+    payload=response()
+    payload['choices'][0]['message']['tool_calls']=[{'id':'bad','function':{'name':'write_file','arguments':'[1,2]'}}]
+    install_response(monkeypatch,payload)
+    client=CompatibleClient(configuration(),budget(tmp_path))
+    with pytest.raises(RuntimeError):asyncio.run(client.complete([],[],max_completion_tokens=2048))
+    assert client.stop_required
+    assert any('error' in event for event in client.events)
+    assert not client.usage_unknown # usage was valid and settled before protocol parsing.
