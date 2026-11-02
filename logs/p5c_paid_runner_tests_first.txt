@@ -1,0 +1,103 @@
+FFFFFFFF                                                                 [100%]
+=================================== FAILURES ===================================
+_________________ test_prospective_smoke_and_pilot_populations _________________
+
+    def test_prospective_smoke_and_pilot_populations():
+>       from qi_harness.paid_pilot import make_plan
+E       ModuleNotFoundError: No module named 'qi_harness.paid_pilot'
+
+tests/validation/test_p5c_paid_runner.py:16: ModuleNotFoundError
+_______________ test_runner_keeps_errors_and_writes_each_episode _______________
+
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-168/test_runner_keeps_errors_and_w0')
+
+    def test_runner_keeps_errors_and_writes_each_episode(tmp_path):
+>       from qi_harness.paid_pilot import make_plan,run_plan
+E       ModuleNotFoundError: No module named 'qi_harness.paid_pilot'
+
+tests/validation/test_p5c_paid_runner.py:41: ModuleNotFoundError
+___________ test_runner_obeys_concurrency_two_and_durable_completion ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-168/test_runner_obeys_concurrency_0')
+
+    def test_runner_obeys_concurrency_two_and_durable_completion(tmp_path):
+>       from qi_harness.paid_pilot import make_plan,run_plan
+E       ModuleNotFoundError: No module named 'qi_harness.paid_pilot'
+
+tests/validation/test_p5c_paid_runner.py:61: ModuleNotFoundError
+____________________ test_stop_checked_before_any_dispatch _____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-168/test_stop_checked_before_any_d0')
+
+    def test_stop_checked_before_any_dispatch(tmp_path):
+>       from qi_harness.paid_pilot import make_plan,run_plan
+E       ModuleNotFoundError: No module named 'qi_harness.paid_pilot'
+
+tests/validation/test_p5c_paid_runner.py:77: ModuleNotFoundError
+__________ test_stop_after_completed_batch_prevents_further_dispatch ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-168/test_stop_after_completed_batc0')
+
+    def test_stop_after_completed_batch_prevents_further_dispatch(tmp_path):
+>       from qi_harness.paid_pilot import make_plan,run_plan
+E       ModuleNotFoundError: No module named 'qi_harness.paid_pilot'
+
+tests/validation/test_p5c_paid_runner.py:85: ModuleNotFoundError
+_____________ test_unsupported_concurrency_refused_before_dispatch _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-168/test_unsupported_concurrency_r0')
+
+    def test_unsupported_concurrency_refused_before_dispatch(tmp_path):
+>       from qi_harness.paid_pilot import make_plan,run_plan
+E       ModuleNotFoundError: No module named 'qi_harness.paid_pilot'
+
+tests/validation/test_p5c_paid_runner.py:97: ModuleNotFoundError
+___________ test_client_preserves_reported_usage_and_discounted_cost ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74f25dbede00>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-168/test_client_preserves_reported0')
+
+    def test_client_preserves_reported_usage_and_discounted_cost(monkeypatch,tmp_path):
+        from qi_harness.client import CompatibleClient
+        from test_p5c_provider import budget,configuration,install_response,response
+        monkeypatch.setenv('QI_PILOT_API_KEY','P5C_FAKE_EVIDENCE_KEY_991')
+        payload=response();install_response(monkeypatch,payload)
+        client=CompatibleClient(configuration(),budget(tmp_path))
+        asyncio.run(client.complete([],[],max_completion_tokens=2048))
+>       event=client.events[-1]
+              ^^^^^^^^^^^^^
+E       AttributeError: 'CompatibleClient' object has no attribute 'events'
+
+tests/validation/test_p5c_paid_runner.py:111: AttributeError
+___________ test_http_diagnostic_preserves_status_and_redacts_secret ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74f25d97c2b0>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-168/test_http_diagnostic_preserves0')
+
+    def test_http_diagnostic_preserves_status_and_redacts_secret(monkeypatch,tmp_path):
+        import io
+        from urllib.error import HTTPError
+        from qi_harness import client as module
+        from test_p5c_provider import budget,configuration
+        fake='P5C_FAKE_DIAGNOSTIC_KEY_992'
+        monkeypatch.setenv('QI_PILOT_API_KEY',fake)
+        payload={'error':{'code':'model_not_found','type':'invalid_request_error','message':'Unavailable '+fake}}
+        class Opener:
+            def open(self,request,timeout):
+                raise HTTPError(request.full_url,404,'not found',{},io.BytesIO(json.dumps(payload).encode()))
+        monkeypatch.setattr(module,'build_opener',lambda *args:Opener())
+        client=module.CompatibleClient(configuration(),budget(tmp_path))
+>       with pytest.raises(module.ProviderError) as caught:
+                           ^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'qi_harness.client' has no attribute 'ProviderError'
+
+tests/validation/test_p5c_paid_runner.py:130: AttributeError
+=========================== short test summary info ============================
+FAILED tests/validation/test_p5c_paid_runner.py::test_prospective_smoke_and_pilot_populations
+FAILED tests/validation/test_p5c_paid_runner.py::test_runner_keeps_errors_and_writes_each_episode
+FAILED tests/validation/test_p5c_paid_runner.py::test_runner_obeys_concurrency_two_and_durable_completion
+FAILED tests/validation/test_p5c_paid_runner.py::test_stop_checked_before_any_dispatch
+FAILED tests/validation/test_p5c_paid_runner.py::test_stop_after_completed_batch_prevents_further_dispatch
+FAILED tests/validation/test_p5c_paid_runner.py::test_unsupported_concurrency_refused_before_dispatch
+FAILED tests/validation/test_p5c_paid_runner.py::test_client_preserves_reported_usage_and_discounted_cost
+FAILED tests/validation/test_p5c_paid_runner.py::test_http_diagnostic_preserves_status_and_redacts_secret
