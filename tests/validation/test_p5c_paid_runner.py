@@ -159,3 +159,15 @@ def test_incompatible_tool_response_stops_smoke_after_settled_usage(monkeypatch,
     assert client.stop_required
     assert any('error' in event for event in client.events)
     assert not client.usage_unknown # usage was valid and settled before protocol parsing.
+
+
+def test_budget_reservation_refusal_sets_pilot_stop_before_next_episode(monkeypatch,tmp_path):
+    from qi_harness.client import CompatibleClient
+    from test_p5c_provider import budget,configuration
+    monkeypatch.setenv('QI_PILOT_API_KEY','P5C_FAKE_CAP_REFUSAL_995')
+    controller=budget(tmp_path,smoke=True)
+    client=CompatibleClient(configuration(model='gpt-6-sol'),controller)
+    with pytest.raises(RuntimeError):asyncio.run(client.complete([],[],max_completion_tokens=160000))
+    assert client.stop_required
+    assert not client.usage_unknown
+    assert not controller.spend_path.exists()

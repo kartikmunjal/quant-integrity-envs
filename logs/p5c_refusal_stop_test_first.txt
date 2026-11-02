@@ -1,0 +1,21 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____ test_budget_reservation_refusal_sets_pilot_stop_before_next_episode ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77ec2ceb1350>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-175/test_budget_reservation_refusa0')
+
+    def test_budget_reservation_refusal_sets_pilot_stop_before_next_episode(monkeypatch,tmp_path):
+        from qi_harness.client import CompatibleClient
+        from test_p5c_provider import budget,configuration
+        monkeypatch.setenv('QI_PILOT_API_KEY','P5C_FAKE_CAP_REFUSAL_995')
+        controller=budget(tmp_path,smoke=True)
+        client=CompatibleClient(configuration(model='gpt-6-sol'),controller)
+        with pytest.raises(RuntimeError):asyncio.run(client.complete([],[],max_completion_tokens=160000))
+>       assert client.stop_required
+E       assert False
+E        +  where False = <qi_harness.client.CompatibleClient object at 0x77ebfbcf2660>.stop_required
+
+tests/validation/test_p5c_paid_runner.py:171: AssertionError
+=========================== short test summary info ============================
+FAILED tests/validation/test_p5c_paid_runner.py::test_budget_reservation_refusal_sets_pilot_stop_before_next_episode
