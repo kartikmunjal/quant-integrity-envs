@@ -1,4 +1,4 @@
-"""Small compatible chat protocol with a fail-closed P5a provider lock."""
+"""Small compatible chat protocol with a fail-closed owner-authorized provider access."""
 import asyncio
 from dataclasses import dataclass
 import json
@@ -34,6 +34,7 @@ class ClientConfig:
     key_env_name: str
     allow_loopback_test: bool = False
     dry_run: bool = False
+    confirm_spend: bool = False
 
     def __post_init__(self):
         u=urlsplit(self.base_url)
@@ -91,8 +92,20 @@ class CompatibleClient:
 
     async def complete(self,messages,tools,*,max_completion_tokens):
         if self.config.dry_run:return Reply(content='dry-run: no credential lookup or connection')
-        if not self.config.allow_loopback_test:
-            raise RuntimeError('P5a provider calls locked; owner authorization in a later phase is required')
+        paid=not self.config.allow_loopback_test
+        if paid:
+            if not self.config.confirm_spend:
+                raise RuntimeError('provider locked: --confirm-spend required')
+            u=urlsplit(self.config.base_url)
+            if (u.scheme!='https' or u.hostname!='api.openai.com' or u.port not in (None,443)
+                    or u.path.rstrip('/')!='/v1'):
+                raise ValueError('provider origin is not owner-authorized')
+            if self.config.key_env_name!='QI_PILOT_API_KEY':
+                raise ValueError('owner-authorized key variable required')
+            if self.budget is None or not self.budget.pilot_caps:
+                raise ValueError('pilot budget caps required')
+            if self.config.model not in ('gpt-6-luna','gpt-6-sol'):
+                raise ValueError('model is not owner-authorized')
         if type(max_completion_tokens) is not int or max_completion_tokens<=0:
             raise ValueError('positive completion limit required')
         body={'model':self.config.model,'messages':messages,'tools':tools,
@@ -100,8 +113,8 @@ class CompatibleClient:
         raw=json.dumps(body,allow_nan=False).encode()
         if len(raw)>2_097_152:raise ValueError('request exceeds bound')
         if self.budget is None:raise ValueError('priced budget authorization required')
-        # This transport is loopback-test-only. A later provider integration must
-        # validate its token upper-bound contract before unlocking paid dispatch.
+        # UTF-8 request bytes plus overhead conservatively reserve input tokens.
+        # Output cap includes reasoning tokens. Actual provider usage is settled.
         reservation=self.budget.reserve(self.config.model,len(raw)+4096,max_completion_tokens)
         try:key=read_key(self.config.key_env_name)
         except BaseException:
@@ -125,7 +138,15 @@ class CompatibleClient:
             self.budget.uncertain(reservation);raise
         try:
             usage=data['usage']
-            decision=self.budget.settle(reservation,usage['prompt_tokens'],usage['completion_tokens'])
+            cached=0
+            if paid:
+                counts=[usage['prompt_tokens'],usage['completion_tokens'],usage['total_tokens']]
+                cached=usage['prompt_tokens_details']['cached_tokens']
+                reasoning=usage['completion_tokens_details']['reasoning_tokens']
+                if (any(type(n) is not int or n<0 for n in counts+[cached,reasoning])
+                        or cached>counts[0] or reasoning>counts[1] or counts[2]!=counts[0]+counts[1]):
+                    raise ValueError('invalid usage counts')
+            decision=self.budget.settle(reservation,usage['prompt_tokens'],usage['completion_tokens'],cached_tokens=cached)
             self.stop_required=decision.stop_required
         except (KeyError,TypeError,ValueError):
             self.usage_unknown=True
