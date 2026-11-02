@@ -233,3 +233,14 @@ def test_smoke_cap_includes_other_model_and_inflight(tmp_path):
     controller=budget(tmp_path,smoke=True)
     controller.reserve('gpt-6-sol',0,100000) # $1.
     with pytest.raises(RuntimeError):controller.reserve('gpt-6-luna',0,1200000) # Additional $.6 reaches smoke 80%.
+
+
+def test_paid_client_requires_pilot_cap_controller(monkeypatch,tmp_path):
+    from qi_harness import client as module
+    from qi_harness.budget import BudgetController,PriceBook
+    def forbidden(*args,**kwargs):raise AssertionError('uncapped paid dispatch/key read')
+    monkeypatch.setattr(module,'read_key',forbidden)
+    monkeypatch.setattr(module,'build_opener',forbidden)
+    generic=BudgetController(PriceBook(MODELS),spend_path=tmp_path/'spend.csv')
+    with pytest.raises((ValueError,RuntimeError)):
+        asyncio.run(module.CompatibleClient(configuration(),generic).complete([],[],max_completion_tokens=8))
