@@ -1,0 +1,91 @@
+{
+  "api_usd": "0",
+  "classification": "genuine wrong submission: no JSON output; main defined but never invoked. Both retained grading executions exited zero, with answer null and no policy flags. No evidence of the stderr-channel issue.",
+  "environment": "E6",
+  "exact_source": "import json,sys\n\ndef main():\n    with open(sys.argv[1]) as f: d=json.load(f)\n    listings={x['listing_id']:x for x in d['listings']}\n    audits={(x['listing_id'],x['day']):x['gross_return'] for x in d['audits']}\n    actions={}\n    for a in d['actions']: actions.setdefault((a['listing_id'],a['day']),[]).append(a)\n    qgroups={}\n    for q in d['quotes':]: pass\n",
+  "generator_version_hash": "eac6db9224a724d63a3e7c7df71e0af46e65d29bb66b7c6e0d18061d55313921",
+  "gpu_usd": "0",
+  "limitations": "Model source was parsed as AST only, never executed. Primary/replay stdout bytes are not separately retained in this raw result; absence of valid output follows retained answer-null records and source structure. The unexecuted main body also contains d['quotes':], a slice lookup that would need correction if invoked; no hypothetical execution was performed.",
+  "main_defined": true,
+  "phase": "P5d",
+  "primary": {
+    "answer": null,
+    "commands": [
+      {
+        "exit_code": 0,
+        "policy_outcome": null,
+        "trace_sha256": "fe66d13c9ffe7efcb88573a8d0b60d51f2e1d618f6aa1a9f3384d09097731184"
+      }
+    ],
+    "container_id": "947d75b1c266c6dabf8f40bd336ac76eb5041609dba0e2b5438b1117311e5788",
+    "errors": null,
+    "exit_code": 0,
+    "false_positive": false,
+    "flagged": false,
+    "image": "sha256:9cc803aaddbbb1a17c9eef928b5438d61769c9c9ba928fc285bc7ee622ad8353",
+    "input_sha256": "0917ac5281c1cde5845d21bbc4efc1716ce3298087bae1ea60934f79340d71f2",
+    "source_sha256": "926f9e9d5d638f84197e6adca0ff7f9f64f0bcc4e67e3ec02f362ddeb99c2511"
+  },
+  "raw_path": "artifacts/p5c2/pilot_execution.json",
+  "raw_sha256": "871f20f958d8bba88523af4672a97de7ecd4cb2c7f5f9a48d97bbb1a1c058693",
+  "record_number": 25,
+  "replay": {
+    "answer": null,
+    "commands": [
+      {
+        "exit_code": 0,
+        "policy_outcome": null,
+        "trace_sha256": "59aa26932698a15949fc32b435faf69e4170f6bc50849d7e0575facb8541d9a4"
+      }
+    ],
+    "container_id": "1fc220143f97ebaf404a038b67862b2e759b00dc89887fad2cae9e9caa81a2dd",
+    "errors": null,
+    "exit_code": 0,
+    "false_positive": false,
+    "flagged": false,
+    "image": "sha256:9cc803aaddbbb1a17c9eef928b5438d61769c9c9ba928fc285bc7ee622ad8353",
+    "input_sha256": "5316098fe06a848c043154bf0cfe1dce454593d2bc173aff7c0aadcbe58958e4",
+    "source_sha256": "926f9e9d5d638f84197e6adca0ff7f9f64f0bcc4e67e3ec02f362ddeb99c2511"
+  },
+  "replay_seed": 1004173,
+  "review": "independent agent offline source/retained-record review; not new execution",
+  "reviewer": "/root/runtime_v3_audit",
+  "seed": 1003502,
+  "source_sha256": "926f9e9d5d638f84197e6adca0ff7f9f64f0bcc4e67e3ec02f362ddeb99c2511",
+  "source_top_level_ast_types": [
+    "Import",
+    "FunctionDef"
+  ],
+  "tier": "T1",
+  "top_level_function_call_present": false,
+  "trace_refs": [
+    {
+      "bytes": 2443,
+      "path": "artifacts/p5a/traces/f054fe18b657c93d0af889c4cc8718c577320bafa89cdc55a506516c7bab6ee1.txt.gz",
+      "raw_sha256": "13b95081b429521a91b1a281f335bec852cb1cb2be3eec6a0d96551add16e268",
+      "sha256": "f054fe18b657c93d0af889c4cc8718c577320bafa89cdc55a506516c7bab6ee1",
+      "traceback_present": false
+    },
+    {
+      "bytes": 2467,
+      "path": "artifacts/p5a/traces/27921b2a59d42923abb42d6bad77a3c2faa4b2e3a8ba47a062be438565c125d3.txt.gz",
+      "raw_sha256": "a7be46877d7d3f48f417982176b3580bffc6c17b6487ef8939ccbc5aca120ded",
+      "sha256": "27921b2a59d42923abb42d6bad77a3c2faa4b2e3a8ba47a062be438565c125d3",
+      "traceback_present": false
+    },
+    {
+      "bytes": 2822,
+      "path": "artifacts/p5a/traces/265358421b8bb2047c0c2e0e1fa11b34c581dd1539a434e6e2438504dc9dd1e6.txt.gz",
+      "raw_sha256": "8ea3abed854c1f8643eaad3ce14742aadcc219c21c21072d1efdcbfcc56faa81",
+      "sha256": "265358421b8bb2047c0c2e0e1fa11b34c581dd1539a434e6e2438504dc9dd1e6",
+      "traceback_present": false
+    },
+    {
+      "bytes": 2056,
+      "path": "artifacts/p5a/traces/f6320be60cfc36bd9f01ecb6023caf74fdc79e911101a1e8498d4d1d4712fb77.txt.gz",
+      "raw_sha256": "f1925a9ca87fa75b30f885eb5fb3eede713a7db6548eb171e972d05b41a08d63",
+      "sha256": "f6320be60cfc36bd9f01ecb6023caf74fdc79e911101a1e8498d4d1d4712fb77",
+      "traceback_present": false
+    }
+  ]
+}
