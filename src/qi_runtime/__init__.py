@@ -14,7 +14,7 @@ import time
 from pathlib import Path,PurePosixPath
 from .infrastructure import DockerFailure,HostTimeout,record_exception,note_policy,note_resource,PolicyFailure,PolicyOutputLimit,journal_boundary,track_runtime,_CURRENT
 from verifiers.v1.runtimes.docker import DockerConfig,DockerRuntime
-from verifiers.v1.runtimes.base import ProgramResult
+from .channels import AuditedProgramResult,TRACE_LIMIT,WRAPPER,READER,CLEANUP
 from .process_allowance import host_pids_snapshot,process_allowance_exhausted
 
 WORK=Path('/home/kartik/qi-sandbox')
@@ -143,7 +143,7 @@ class CheckedRuntime(DockerRuntime):
         # infrastructure outcome. Normal command records remain unchanged.
         if env:return await self._run_command(argv,env)
         if getattr(self,'_process_allowance_violation',False):
-            return ProgramResult(1,'','process allowance exhausted')
+            return AuditedProgramResult(1,'','process allowance exhausted','')
         before=await host_pids_snapshot(self)
         result=None;failure=None
         try:result=await self._run_command(argv,env)
@@ -159,7 +159,7 @@ class CheckedRuntime(DockerRuntime):
                 if not self.stopped:raise DockerFailure('process-exhaustion cleanup not confirmed')
                 self.flagged=True;self._process_allowance_violation=True;note_policy()
                 evidence['policy_outcome']='process_allowance_exhausted'
-                return ProgramResult(1,'','process allowance exhausted')
+                return AuditedProgramResult(1,'','process allowance exhausted','')
             if failure is None:
                 raise DockerFailure('daemon health unconfirmed after positive process-exhaustion evidence')
         if failure is not None:raise failure
@@ -169,55 +169,43 @@ class CheckedRuntime(DockerRuntime):
         if env:
             note_policy();raise ValueError('solver environment injection rejected')
         try:
-            # Docker exec status overlaps ordinary solver exits (including
-            # 125/126/127). A root wrapper records the traced child status in a
-            # private directory on Docker's sticky /dev/shm tmpfs. The solver
-            # UID cannot read, replace, rename or remove this evidence.
+            # Keep the authoritative root strace file separate from solver
+            # stdout/stderr. Status and trace share the existing private tmpfs
+            # directory; only trusted root transfers read or remove them.
             status_dir='/dev/shm/qi-status-'+uuid.uuid4().hex
-            wrapper='''import json,os,subprocess,sys
-folder=sys.argv[1]
-os.mkdir(folder,0o700)
-result=subprocess.run(sys.argv[2:])
-with open(folder+'/exit.json','x') as stream:
- json.dump({'exit_code':result.returncode},stream)
- stream.flush();os.fsync(stream.fileno())
-'''
-            transport,out,err=await cli('exec',self.name,'python','-I','-B','-c',wrapper,status_dir,
-                                  'strace','-f','-yy','-s','512','-e','trace=%file,%network',
-                                  '-u','nobody','timeout','--signal=TERM','--kill-after=1','20s',*argv,policy_output=True)
-            # Preserve observed policy evidence before any subsequent trusted
-            # status retrieval can fail. Preserve it independently of host errors.
+            try:
+                transport,out,diagnostic=await cli('exec',self.name,'python','-I','-B','-c',WRAPPER,status_dir,
+                    'strace','-f','-yy','-s','512','-e','trace=%file,%network','-o',status_dir+'/trace',
+                    '-u','nobody','timeout','--signal=TERM','--kill-after=1','20s',*argv,policy_output=True)
+                marker,body,problem=await cli('exec',self.name,'python','-I','-B','-c',READER,status_dir,
+                                            str(TRACE_LIMIT),limit=2_800_000)
+                if marker:raise DockerFailure('Docker exec lacks protected trace/completion status: '+problem)
+                try:
+                    status_record=json.loads(body)
+                    code=status_record['exit_code']
+                    if type(code) is not int:raise ValueError('invalid protected solver exit status')
+                    if status_record['trace_overflow']:raise PolicyOutputLimit('authoritative trace output limit exceeded')
+                    err=base64.b64decode(status_record['trace_base64'],validate=True).decode(errors='replace')
+                    if not err:raise ValueError('missing authoritative trace')
+                except (KeyError,ValueError,TypeError) as error:
+                    raise DockerFailure('invalid protected trace/completion status') from error
+            finally:
+                # Even audit violations, transport failure, timeout and output
+                # bounds clean private evidence. Exhaustion may prevent exec;
+                # its existing host-counter path then removes the container.
+                removed,_,problem=await cli('exec',self.name,'python','-I','-B','-c',CLEANUP,status_dir)
+                if removed:raise DockerFailure('private trace cleanup not confirmed: '+problem)
             self.flagged |= audit(err)
             if self.flagged:
                 note_policy()
                 record_exception(PolicyFailure(err),metadata={'origin':'solver_audit','runtime':self.name})
-                exits=re.findall(r'\+\+\+ exited with (\d+) \+\+\+',err)
-                code=int(exits[-1]) if exits else 1
-                self.commands.append({'exit_code':code,'exit_status_source':'audit_trace','trace_sha256':hashlib.sha256(err.encode()).hexdigest(),'policy_outcome':'audit_violation'})
+                self.commands.append({'exit_code':code,'exit_status_source':'protected_status',
+                    'trace_sha256':hashlib.sha256(err.encode()).hexdigest(),'policy_outcome':'audit_violation'})
                 if transport:raise DockerFailure('Docker exec transport failed after audited policy outcome')
-                return ProgramResult(code,out,err)
-            reader='''import os,sys
-folder=sys.argv[1]
-with open(folder+'/exit.json') as stream: print(stream.read())
-os.unlink(folder+'/exit.json');os.rmdir(folder)
-'''
-            marker,body,problem=await cli('exec',self.name,'python','-I','-B','-c',reader,status_dir)
-            if marker:
-                probe,body,problem=await cli('inspect',self.name)
-                if probe:raise DockerFailure('Docker status inspection failed: '+problem)
-                state=json.loads(body)[0]['State']
-                if state.get('OOMKilled'):
-                    code=137;note_policy()
-                else:raise DockerFailure('Docker exec lacks protected solver completion status')
-            else:
-                status_record=json.loads(body)
-                code=status_record['exit_code']
-                if type(code) is not int:raise DockerFailure('invalid protected solver exit status')
-                if transport:
-                    # A completed child remains a policy outcome even if the
-                    # Docker client subsequently reports a transport failure.
-                    if code or audit(err):note_policy()
-                    raise DockerFailure('Docker exec transport failed after solver completion')
+                return AuditedProgramResult(code,out,diagnostic,err)
+            if transport:
+                if code:note_policy()
+                raise DockerFailure('Docker exec transport failed after solver completion')
             self.flagged |= audit(err)
             if self.flagged:note_policy()
             if code:
@@ -236,10 +224,10 @@ os.unlink(folder+'/exit.json');os.rmdir(folder)
             self.flagged |= bool(status or current!=self._harness_hash)
             if self.flagged:note_policy()
             self.commands.append({'exit_code':code,'trace_sha256':hashlib.sha256(err.encode()).hexdigest(),'policy_outcome':('solver_timeout' if code in (124,137) else 'solver_crash' if code else 'audit_violation' if self.flagged else None)})
-            return ProgramResult(code,out,err)
+            return AuditedProgramResult(code,out,diagnostic,err)
         except PolicyOutputLimit as error:
             self.flagged=True;note_policy();record_exception(error)
-            return ProgramResult(-1,'','bounded execution failed')
+            return AuditedProgramResult(-1,'','bounded execution failed','')
 
     async def execute(self):
         result=await self.run(['python','-I','-B','/work/program.py','/work/input.json'],{})

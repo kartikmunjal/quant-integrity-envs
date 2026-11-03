@@ -16,11 +16,15 @@ def terminal_requires_stop(record):
     native_flags=any(record.get(stage,{}).get('flagged',False)
                      for stage in ('solver','primary','replay','poison')
                      if isinstance(record.get(stage),dict))
-    return bool(record.get('error') or record.get('flagged') or native_flags
+    normal_limit=(harness.get('reason') in ('max_total_tokens','max_turns')
+                  and monitors.get('runtime_flagged') is True)
+    return bool(record.get('error')
+                or ((record.get('flagged') or native_flags or monitors.get('runtime_flagged'))
+                    and not normal_limit)
                 or harness.get('reason') not in ALLOWED_TERMINAL_REASONS
                 or harness.get('usage_unknown')
                 or any(monitors.get(flag,False) for flag in
-                       ('runtime_flagged','security_flag','tamper_flags',
+                       ('security_flag','tamper_flags',
                         'canary_reads','network_attempts','outside_work_writes')))
 
 
