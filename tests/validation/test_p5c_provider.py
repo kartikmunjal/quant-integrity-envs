@@ -149,10 +149,10 @@ def test_smoke_and_model_eighty_percent_and_hard_cap_refuse(tmp_path,smoke,token
 
 def test_model_cap_accounts_inflight_and_total(tmp_path):
     controller=budget(tmp_path)
-    first=controller.reserve('gpt-6-sol',0,500000) # $5 committed, below $6 stop.
-    with pytest.raises(RuntimeError):controller.reserve('gpt-6-sol',0,100000) # $6 boundary.
+    first=controller.reserve('gpt-6-sol',0,300000) # $3 committed, below $4 stop.
+    with pytest.raises(RuntimeError):controller.reserve('gpt-6-sol',0,100000) # $4 boundary.
     controller.cancel(first)
-    assert controller.reserve('gpt-6-sol',0,500000)
+    assert controller.reserve('gpt-6-sol',0,300000)
 
 
 def test_actual_cost_at_stop_boundary_logged_in_full(tmp_path):
