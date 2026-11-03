@@ -109,3 +109,34 @@ Prospective mechanism/scope commit: `44410c41` (before implementation or P5b mea
 Attestation: the prior scripted development gate results and the P5a round-2 fork-heavy boundary failure had been seen when this authorization was recorded. No sealed-test or model-baseline result had been seen; no provider API or GPU run occurred. This amendment does not retroactively relabel historical outcomes or authorize any other runtime redesign.
 
 Implementation references for this authorization: `939e0a1c` implements host-counter classification/confirmed cleanup; `dd533988` adds the independently tested positive-exhaustion/unconfirmed-health fail-closed correction. The corrected init source SHA-256 is `987bbe2d1b4e7984026b49a279ae81e84c5945685ab86e8de60aa86a5defcdfe`; the full runtime bundle is `772332ba1639c44e9a2c96fda4115ac0da9e46df429d93e0d212202fc7cdb407` (`results/p5b_runtime_version_v2.json`). These references do not relabel candidate-one or historical evidence; corrected-version cohorts were recommitted with identical rows before rerunning.
+
+## 2026-11-03 — P5d owner-authorized runtime trace-channel separation
+
+Authorization: P2B_PROMPT23.md, implementing only the mechanism proposed in
+`docs/trace_syntax_proposal.md`. This prospective entry is committed before
+runtime implementation and new runtime measurements; its exact commit is
+identified by `git log -- AMENDMENTS.md` and the phase report. Separate
+independent sessions author channel-separation and pilot-monitor tests first,
+with retained pre-fix failures.
+
+Change: separate root-controlled authoritative strace output from solver stdout
+and diagnostic stderr using the existing root-private execution directory.
+Introduce an explicit host result field for authoritative trace bytes; bound
+and label solver stderr returned by model tools. Keep parser grammar unchanged
+and fail-closed, including unknown authoritative syntax. Clean private trace
+artifacts on all execution paths. Preserve the existing sandbox privileges,
+mounts, limits, nonzero-command policy and process-exhaustion proof requirements.
+Correct only the pilot monitor's normal token/turn-limit runtime-flag handling
+per the owner; the persistent stop latch stays set. No verifier, reward,
+generator, README, frozen configuration, threshold or historical hash changes.
+
+New source-bound P5b populations are committed before their execution and use
+exact historical reward/replay-seed comparisons. Historical results, freezes,
+failures and hashes remain unchanged. A new runtime source/bundle manifest
+identifies this implementation rather than relabeling prior evidence.
+
+Attestation: prior scripted development results and the P5c2 paid development
+pilot/smoke results have been seen. The no-prior-paid-result attestation cannot
+be made. No sealed-test or preregistered model-baseline result has been seen;
+no training/GPU result has been seen. This phase authorizes zero paid calls and
+no model rollouts, paid resume, publication or push.
