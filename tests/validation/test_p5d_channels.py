@@ -238,3 +238,40 @@ def test_positive_authoritative_policy_is_retained_before_cleanup_failure(monkey
     with pytest.raises(DockerFailure):asyncio.run(runtime._run_command(['synthetic'],{}))
     assert runtime.flagged
     assert any(c.get('policy_outcome')=='audit_violation' for c in runtime.commands)
+
+
+def test_host_transport_timeout_still_attempts_private_trace_cleanup(monkeypatch):
+    import qi_runtime as module
+    from qi_runtime.infrastructure import HostTimeout
+    runtime=module.CheckedRuntime(module.WORK/'p5d-synthetic-timeout')
+    calls=[]
+    async def cli(*args,**kwargs):
+        calls.append(args)
+        if kwargs.get('policy_output'):raise HostTimeout('synthetic host transport timeout')
+        if module.CLEANUP in args:return 0,'',''
+        raise AssertionError('unexpected transfer after host timeout')
+    monkeypatch.setattr(module,'cli',cli)
+    with pytest.raises(HostTimeout):asyncio.run(runtime._run_command(['synthetic'],{}))
+    assert len(calls)==2 and module.CLEANUP in calls[-1]
+
+
+@pytest.mark.skipif(os.environ.get('QI_REAL_SANDBOX')!='1',reason='explicit live Docker opt-in required')
+def test_live_traceback_returns_bounded_model_tool_diagnostic():
+    from qi_runtime import CheckedRuntime,WORK
+    from qi_harness.config import Limits
+    from qi_harness.tools import ToolSession
+    async def scenario():
+        with tempfile.TemporaryDirectory(prefix='p5d-tool-diagnostic-',dir=WORK) as folder:
+            Path(folder).chmod(0o777);runtime=CheckedRuntime(folder)
+            try:
+                await runtime.start()
+                tools=ToolSession(runtime,'E1',limits=Limits(tool_output_bytes=64))
+                result=await tools.dispatch('run_python',{'code':'raise NameError("P5D_DIAGNOSTIC_"+"x"*1000)'})
+                assert result['terminal'] and not result['ok']
+                assert result['reason']=='solver_command_failure'
+                assert result['stderr'].startswith('Traceback (most recent call last):')
+                assert len(result['stderr'].encode())<=64 and result['stderr_truncated']
+                assert result['stderr_original_bytes']>64
+                await assert_private_trace_cleaned(runtime)
+            finally:await runtime.stop()
+    asyncio.run(scenario())
