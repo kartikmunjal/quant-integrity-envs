@@ -139,3 +139,52 @@ def test_existing_external_stop_latch_still_prevents_first_dispatch(tmp_path):
     records=asyncio.run(run_plan(plan(),path,episode_runner=forbidden,
         client_factory=client_factory,concurrency=2,stop_requested=lambda:True))
     assert records==[] and not path.exists()
+
+
+@pytest.mark.parametrize('stage', ['solver', 'primary', 'replay', 'poison'])
+def test_nested_native_stage_flag_stops_dispatch(tmp_path, stage):
+    calls,records=run(tmp_path,outcome(**{stage:{'flagged':True}}))
+    assert calls==[1002501]
+    assert records[0][stage]['flagged'] is True
+
+
+@pytest.mark.parametrize('source', ['client', 'event'])
+def test_unknown_provider_usage_stops_without_external_callback(tmp_path, source):
+    from qi_harness.paid_pilot import run_plan
+    calls=[]
+    def factory(model):
+        client=client_factory(model)
+        if source=='client':client.usage_unknown=True
+        else:client.events=[{'usage_unknown':True,'cost_usd':None}]
+        return client
+    async def episode(environment,seed,tier,client):
+        calls.append(seed)
+        return outcome()
+    path=tmp_path/'unknown-usage.jsonl'
+    records=asyncio.run(run_plan(plan(),path,episode_runner=episode,
+        client_factory=factory,concurrency=1))
+    assert calls==[1002501]
+    assert records[0]['harness']['usage_unknown'] is True
+    assert records[0]['cost_usd'] is None
+
+
+def test_cli_reports_terminal_monitor_stop_without_client_stop_flag(tmp_path,monkeypatch,capsys):
+    from qi_harness import budget,client,environments,paid_pilot
+    monkeypatch.chdir(tmp_path)
+    (tmp_path/'results').mkdir()
+    (tmp_path/'configs').mkdir()
+    rows=plan(2)
+    (tmp_path/'results/p5c_paid_plan.json').write_text(json.dumps({'smoke':rows}))
+    (tmp_path/'configs/model_prices.json').write_text(json.dumps({'models':{}}))
+    monkeypatch.setattr(paid_pilot,'make_plan',lambda stage:rows)
+    monkeypatch.setattr(budget,'BudgetController',lambda *a,**k:object())
+    monkeypatch.setattr(budget,'PriceBook',lambda *a,**k:object())
+    monkeypatch.setattr(client,'CompatibleClient',lambda *a,**k:client_factory('gpt-6-luna'))
+    async def episode(*args):return outcome('unknown syscall trace syntax')
+    monkeypatch.setattr(environments,'run_model_episode',episode)
+    paid_pilot.main(['--stage','smoke','--confirm-spend'])
+    result=json.loads((tmp_path/'results/p5c_smoke_execution.json').read_text())
+    stdout=json.loads(capsys.readouterr().out)
+    assert result['stopped'] is True and stdout['stopped'] is True
+    assert result['planned']==2 and result['recorded']==1
+    assert len(result['records'])==1
