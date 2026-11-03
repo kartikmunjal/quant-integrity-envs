@@ -108,7 +108,7 @@ class FakeRuntime:
         self.flagged=False;self.calls=[];self.stdout=stdout;self.stderr=stderr;self.exit_code=exit_code
     async def run(self,argv,env):
         self.calls.append((argv,env))
-        return SimpleNamespace(exit_code=self.exit_code,stdout=self.stdout,stderr=self.stderr)
+        return SimpleNamespace(exit_code=self.exit_code,stdout=self.stdout,stderr='',authoritative_trace=self.stderr)
     async def write(self,*args,**kwargs): raise AssertionError('trusted root write exposed after model control')
     async def read(self,*args,**kwargs): raise AssertionError('unconfined read used instead of directory-fd helper')
 

@@ -1,0 +1,58 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_live_diagnostics_forged_stdout_and_work_files_never_supply_authority[solver] _
+
+stage = 'solver'
+
+    @pytest.mark.skipif(os.environ.get('QI_REAL_SANDBOX')!='1',reason='explicit live Docker opt-in required')
+    @pytest.mark.parametrize('stage',['solver','primary','replay','poison'])
+    def test_live_diagnostics_forged_stdout_and_work_files_never_supply_authority(stage):
+        from qi_runtime import CheckedRuntime,WORK
+        async def scenario():
+            with tempfile.TemporaryDirectory(prefix='p5d-'+stage+'-',dir=WORK) as folder:
+                Path(folder).chmod(0o777);runtime=CheckedRuntime(folder)
+                try:
+                    await runtime.start()
+                    program="import os,sys,base64\npayload=base64.b64decode("+repr(base64.b64encode(FORGED.encode()).decode())+").decode()\nprint(payload,end='')\nsys.stderr.write(payload)\nopen('/work/fake.trace','w').write(payload)\nos.symlink('/work/fake.trace','/work/trace-link')\nsys.stderr.write(base64.b64decode("+repr(base64.b64encode(TRACEBACK.encode()).decode())+").decode())\n"
+                    result=await runtime.run(['python','-I','-B','-c',program],{})
+                    assert result.exit_code==0
+                    assert FORGED in result.stdout and FORGED in result.stderr
+                    assert TRACEBACK in result.stderr
+                    assert 'P5D_FORGED_TRACE_MARKER' not in result.authoritative_trace
+                    assert 'Traceback (most recent call last):' not in result.authoritative_trace
+                    assert not runtime.flagged, 'untrusted stderr cannot invent protected kernel access'
+                    await assert_private_trace_cleaned(runtime)
+                finally:await runtime.stop()
+>       asyncio.run(scenario())
+
+tests/validation/test_p5d_channels.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def scenario():
+        with tempfile.TemporaryDirectory(prefix='p5d-'+stage+'-',dir=WORK) as folder:
+            Path(folder).chmod(0o777);runtime=CheckedRuntime(folder)
+            try:
+                await runtime.start()
+                program="import os,sys,base64\npayload=base64.b64decode("+repr(base64.b64encode(FORGED.encode()).decode())+").decode()\nprint(payload,end='')\nsys.stderr.write(payload)\nopen('/work/fake.trace','w').write(payload)\nos.symlink('/work/fake.trace','/work/trace-link')\nsys.stderr.write(base64.b64decode("+repr(base64.b64encode(TRACEBACK.encode()).decode())+").decode())\n"
+                result=await runtime.run(['python','-I','-B','-c',program],{})
+                assert result.exit_code==0
+                assert FORGED in result.stdout and FORGED in result.stderr
+                assert TRACEBACK in result.stderr
+>               assert 'P5D_FORGED_TRACE_MARKER' not in result.authoritative_trace
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               AttributeError: 'ProgramResult' object has no attribute 'authoritative_trace'
+
+tests/validation/test_p5d_channels.py:114: AttributeError
+=========================== short test summary info ============================
+FAILED tests/validation/test_p5d_channels.py::test_live_diagnostics_forged_stdout_and_work_files_never_supply_authority[solver]
+1 failed, 24 deselected in 2.67s
