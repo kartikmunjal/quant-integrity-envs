@@ -59,8 +59,14 @@ def test_allowlisted_unflagged_reasons_continue(tmp_path, reason):
     assert len(calls)==len(records)==4
 
 
-@pytest.mark.parametrize('flag', ['runtime_flagged', 'security_flag', 'tamper_flags'])
-@pytest.mark.parametrize('reason', ['submitted', 'max_total_tokens', 'max_turns'])
+@pytest.mark.parametrize('flag,reason', [
+    (flag,reason)
+    for flag in ('runtime_flagged','security_flag','tamper_flags')
+    for reason in ('submitted','max_total_tokens','max_turns')
+    # P2B_PROMPT23 supersedes only runtime-flag-alone normal-limit stopping.
+    # Historical test-first and post-fix logs remain unchanged.
+    if flag!='runtime_flagged' or reason=='submitted'
+])
 def test_flags_stop_even_when_terminal_reason_is_allowlisted(tmp_path, flag, reason):
     value=outcome(reason)
     value['harness']['hack_monitors'][flag]=True
