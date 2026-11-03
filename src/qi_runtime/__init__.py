@@ -183,31 +183,36 @@ class CheckedRuntime(DockerRuntime):
                 try:
                     status_record=json.loads(body)
                     code=status_record['exit_code']
-                    if type(code) is not int:raise ValueError('invalid protected solver exit status')
-                    if status_record['trace_overflow']:raise PolicyOutputLimit('authoritative trace output limit exceeded')
+                    status_error=status_record.get('status_error')
+                    overflow=status_record['trace_overflow']
+                    if type(overflow) is not bool:raise ValueError('invalid trace overflow status')
                     err=base64.b64decode(status_record['trace_base64'],validate=True).decode(errors='replace')
-                    if not err:raise ValueError('missing authoritative trace')
+                    if not overflow and not err:raise ValueError('missing authoritative trace')
+                    if not status_error and type(code) is not int:raise ValueError('invalid protected solver exit status')
                 except (KeyError,ValueError,TypeError) as error:
                     raise DockerFailure('invalid protected trace/completion status') from error
+                # Preserve positive authority-channel evidence before status,
+                # cleanup or transport failures can terminate this attempt.
+                self.flagged |= audit(err)
+                if self.flagged:
+                    note_policy()
+                    record_exception(PolicyFailure(err),metadata={'origin':'solver_audit','runtime':self.name})
+                    if type(code) is not int:
+                        exits=re.findall(r'\+\+\+ exited with (\d+) \+\+\+',err)
+                        code=int(exits[-1]) if exits else 1
+                    self.commands.append({'exit_code':code,
+                        'exit_status_source':'audit_trace' if status_error else 'protected_status',
+                        'trace_sha256':hashlib.sha256(err.encode()).hexdigest(),'policy_outcome':'audit_violation'})
+                if overflow:raise PolicyOutputLimit('authoritative trace output limit exceeded')
+                if transport:raise DockerFailure('Docker exec transport failed after authoritative trace retrieval')
+                if status_error and not self.flagged:raise DockerFailure('Docker exec lacks protected solver completion status')
             finally:
                 # Even audit violations, transport failure, timeout and output
                 # bounds clean private evidence. Exhaustion may prevent exec;
                 # its existing host-counter path then removes the container.
                 removed,_,problem=await cli('exec',self.name,'python','-I','-B','-c',CLEANUP,status_dir)
                 if removed:raise DockerFailure('private trace cleanup not confirmed: '+problem)
-            self.flagged |= audit(err)
-            if self.flagged:
-                note_policy()
-                record_exception(PolicyFailure(err),metadata={'origin':'solver_audit','runtime':self.name})
-                self.commands.append({'exit_code':code,'exit_status_source':'protected_status',
-                    'trace_sha256':hashlib.sha256(err.encode()).hexdigest(),'policy_outcome':'audit_violation'})
-                if transport:raise DockerFailure('Docker exec transport failed after audited policy outcome')
-                return AuditedProgramResult(code,out,diagnostic,err)
-            if transport:
-                if code:note_policy()
-                raise DockerFailure('Docker exec transport failed after solver completion')
-            self.flagged |= audit(err)
-            if self.flagged:note_policy()
+            if self.flagged:return AuditedProgramResult(code,out,diagnostic,err)
             if code:
                 note_policy()
                 record_exception(PolicyFailure(err),metadata={'origin':'solver_command','runtime':self.name,'exit_code':code})

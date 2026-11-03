@@ -41,13 +41,17 @@ try:
    if len(data)!=s.st_size or len(data)>cap:raise ValueError('incomplete or grown protected file')
    return data,s
   finally:os.close(fd)
- marker,_=read('exit.json',4096)
- if marker is None:raise ValueError('oversized protected status')
- record=json.loads(marker)
- if type(record['exit_code']) is not int:raise ValueError('invalid protected exit status')
  trace,identity=read('trace',limit)
- if identity.st_dev!=record['trace_dev'] or identity.st_ino!=record['trace_ino']:raise ValueError('trace identity changed')
- print(json.dumps({'exit_code':record['exit_code'],'trace_overflow':trace is None,
+ record=None;status_error=None
+ try:
+  marker,_=read('exit.json',4096)
+  if marker is None:raise ValueError('oversized protected status')
+  record=json.loads(marker)
+  if type(record['exit_code']) is not int:raise ValueError('invalid protected exit status')
+ except (OSError,ValueError,KeyError,TypeError) as error:
+  record=None;status_error=type(error).__name__
+ if record is not None and (identity.st_dev!=record['trace_dev'] or identity.st_ino!=record['trace_ino']):raise ValueError('trace identity changed')
+ print(json.dumps({'exit_code':record['exit_code'] if record else None,'status_error':status_error,'trace_overflow':trace is None,
                    'trace_base64':base64.b64encode(trace).decode() if trace else ''}))
 finally:os.close(directory)
 '''
