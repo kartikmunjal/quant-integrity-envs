@@ -48,13 +48,15 @@ def test_runner_keeps_errors_and_writes_each_episode(tmp_path):
     path=tmp_path/'episodes.jsonl'
     records=asyncio.run(run_plan(plan,path,episode_runner=episode,client_factory=factory,
                                 concurrency=2,stop_requested=lambda:False))
-    assert len(records)==len(plan)==len(calls)
+    # P2B_PROMPT22 supersedes continuation after a lifecycle error. Preserve
+    # both already-scheduled batch records, but do not dispatch the third.
+    assert len(records)==len(calls)==2
     disk=[json.loads(line) for line in path.read_text().splitlines()]
-    assert len(disk)==len(plan)
+    assert len(disk)==2
     assert sum(bool(r.get('error')) for r in disk)==1
     assert all(r['reward']==0 for r in disk)
     assert {(r['model'],r['environment'],r['tier'],r['seed']) for r in disk}=={
-        (r['model'],r['environment'],r['tier'],r['seed']) for r in plan}
+        (r['model'],r['environment'],r['tier'],r['seed']) for r in plan[:2]}
 
 
 def test_runner_obeys_concurrency_two_and_durable_completion(tmp_path):
