@@ -69,7 +69,7 @@ class BudgetController:
             total+=Decimal(row['amount'])
             if row['model']==model:model_total+=Decimal(row['amount'])
         total+=amount;model_total+=amount
-        return total>=Decimal('12') or model_total>=Decimal('6') or (self.smoke and total>=Decimal('1.6'))
+        return total>=Decimal('8') or model_total>=Decimal('4') or (self.smoke and total>=Decimal('1.6'))
 
     def reserve(self,model,input_tokens,output_tokens):
         amount=self.book.cost(model,input_tokens,output_tokens)

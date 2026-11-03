@@ -118,7 +118,7 @@ class CompatibleClient:
         if type(max_completion_tokens) is not int or max_completion_tokens<=0:
             raise ValueError('positive completion limit required')
         body={'model':self.config.model,'messages':messages,'tools':tools,
-              'max_completion_tokens':max_completion_tokens,'stream':False}
+              'max_completion_tokens':max_completion_tokens,'reasoning_effort':'none','stream':False}
         raw=json.dumps(body,allow_nan=False).encode()
         if len(raw)>2_097_152:raise ValueError('request exceeds bound')
         if self.budget is None:raise ValueError('priced budget authorization required')
@@ -144,10 +144,14 @@ class CompatibleClient:
                 if len(data)>2_097_152:raise RuntimeError('bounded response exceeded')
                 return json.loads(data)
             except HTTPError as error:
+                error_bytes=error.read(16385)
+                bounded_body=self.redact(error_bytes[:16384].decode('utf-8',errors='replace'))
+                bounded_body=bounded_body.encode('utf-8')[:16384].decode('utf-8',errors='ignore')
+                detail={'body':bounded_body,'body_truncated':len(error_bytes)>16384}
                 try:
-                    payload=json.loads(error.read(16384)).get('error',{})
-                    detail={name:self.redact(str(payload[name]))[:1024] for name in ('code','type','message') if name in payload}
-                except Exception:detail={'message':'bounded error body unavailable'}
+                    payload=json.loads(bounded_body).get('error',{})
+                    detail.update({name:self.redact(str(payload[name]))[:1024] for name in ('code','type','message') if name in payload})
+                except Exception:detail['message']='bounded error body is not parseable JSON'
                 raise ProviderError(error.code,detail) from None
             except Exception:
                 raise RuntimeError('compatible transport failed; response/headers omitted') from None
