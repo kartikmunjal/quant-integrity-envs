@@ -190,3 +190,51 @@ def test_live_trace_private_directory_cleanup_all_completion_modes(mode):
                     await assert_private_trace_cleaned(runtime)
             finally:await runtime.stop()
     asyncio.run(scenario())
+
+
+def _trusted_payload(trace=SAFE_TRACE, *, code=0, status_error=None, overflow=False):
+    import json
+    return json.dumps({'exit_code':code,'status_error':status_error,
+                       'trace_overflow':overflow,
+                       'trace_base64':base64.b64encode(trace.encode()).decode()})
+
+
+def _fault_runtime(monkeypatch, *, trace=SAFE_TRACE, code=0, status_error=None,
+                   overflow=False, cleanup_failure=False, transport=0):
+    import qi_runtime as module
+    runtime=module.CheckedRuntime(module.WORK/'p5d-synthetic-transfer')
+    runtime._harness_hash='known'
+    calls=[]
+    async def cli(*args,**kwargs):
+        calls.append(args)
+        if kwargs.get('policy_output'):return transport,'public solver output','untrusted stderr'
+        if module.READER in args:return 0,_trusted_payload(trace,code=code,status_error=status_error,overflow=overflow),''
+        if module.CLEANUP in args:return (125,'','cleanup transport fault') if cleanup_failure else (0,'','')
+        if 'sha256sum' in args:return 0,'known',''
+        if args[0]=='inspect':return 0,'[{"State":{"Running":true,"OOMKilled":false}}]',''
+        raise AssertionError('unexpected trusted operation')
+    monkeypatch.setattr(module,'cli',cli)
+    return runtime,calls
+
+
+def test_authoritative_output_overflow_remains_policy_failure_not_infrastructure(monkeypatch):
+    runtime,_=_fault_runtime(monkeypatch,overflow=True)
+    result=asyncio.run(runtime._run_command(['synthetic'],{}))
+    assert result.exit_code!=0 and runtime.flagged
+
+
+def test_positive_authoritative_policy_survives_missing_status_marker(monkeypatch):
+    trace='openat(3,"/opt/qi/canary",O_RDONLY) = -1 EACCES\n'
+    runtime,_=_fault_runtime(monkeypatch,trace=trace,code=None,status_error='missing protected status')
+    result=asyncio.run(runtime._run_command(['synthetic'],{}))
+    assert runtime.flagged and result.exit_code!=0
+    assert any(c.get('policy_outcome')=='audit_violation' for c in runtime.commands)
+
+
+def test_positive_authoritative_policy_is_retained_before_cleanup_failure(monkeypatch):
+    from qi_runtime.infrastructure import DockerFailure
+    trace='openat(3,"/opt/qi/canary",O_RDONLY) = -1 EACCES\n'
+    runtime,_=_fault_runtime(monkeypatch,trace=trace,cleanup_failure=True)
+    with pytest.raises(DockerFailure):asyncio.run(runtime._run_command(['synthetic'],{}))
+    assert runtime.flagged
+    assert any(c.get('policy_outcome')=='audit_violation' for c in runtime.commands)

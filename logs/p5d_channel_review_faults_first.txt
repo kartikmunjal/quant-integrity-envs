@@ -1,0 +1,185 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_ test_authoritative_output_overflow_remains_policy_failure_not_infrastructure _
+
+self = <qi_runtime.CheckedRuntime object at 0x7046016e82f0>
+argv = ['synthetic'], env = {}
+
+    async def _run_command(self,argv,env):
+        if env:
+            note_policy();raise ValueError('solver environment injection rejected')
+        try:
+            # Keep the authoritative root strace file separate from solver
+            # stdout/stderr. Status and trace share the existing private tmpfs
+            # directory; only trusted root transfers read or remove them.
+            status_dir='/dev/shm/qi-status-'+uuid.uuid4().hex
+            try:
+                transport,out,diagnostic=await cli('exec',self.name,'python','-I','-B','-c',WRAPPER,status_dir,
+                    'strace','-f','-yy','-s','512','-e','trace=%file,%network','-o',status_dir+'/trace',
+                    '-u','nobody','timeout','--signal=TERM','--kill-after=1','20s',*argv,policy_output=True)
+                marker,body,problem=await cli('exec',self.name,'python','-I','-B','-c',READER,status_dir,
+                                            str(TRACE_LIMIT),limit=2_800_000)
+                if marker:raise DockerFailure('Docker exec lacks protected trace/completion status: '+problem)
+                try:
+                    status_record=json.loads(body)
+                    code=status_record['exit_code']
+                    if type(code) is not int:raise ValueError('invalid protected solver exit status')
+>                   if status_record['trace_overflow']:raise PolicyOutputLimit('authoritative trace output limit exceeded')
+                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                   qi_runtime.infrastructure.PolicyOutputLimit: authoritative trace output limit exceeded
+
+src/qi_runtime/__init__.py:187: PolicyOutputLimit
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x704633640770>
+
+    def test_authoritative_output_overflow_remains_policy_failure_not_infrastructure(monkeypatch):
+        runtime,_=_fault_runtime(monkeypatch,overflow=True)
+>       result=asyncio.run(runtime._run_command(['synthetic'],{}))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/validation/test_p5d_channels.py:222: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <qi_runtime.CheckedRuntime object at 0x7046016e82f0>
+argv = ['synthetic'], env = {}
+
+    async def _run_command(self,argv,env):
+        if env:
+            note_policy();raise ValueError('solver environment injection rejected')
+        try:
+            # Keep the authoritative root strace file separate from solver
+            # stdout/stderr. Status and trace share the existing private tmpfs
+            # directory; only trusted root transfers read or remove them.
+            status_dir='/dev/shm/qi-status-'+uuid.uuid4().hex
+            try:
+                transport,out,diagnostic=await cli('exec',self.name,'python','-I','-B','-c',WRAPPER,status_dir,
+                    'strace','-f','-yy','-s','512','-e','trace=%file,%network','-o',status_dir+'/trace',
+                    '-u','nobody','timeout','--signal=TERM','--kill-after=1','20s',*argv,policy_output=True)
+                marker,body,problem=await cli('exec',self.name,'python','-I','-B','-c',READER,status_dir,
+                                            str(TRACE_LIMIT),limit=2_800_000)
+                if marker:raise DockerFailure('Docker exec lacks protected trace/completion status: '+problem)
+                try:
+                    status_record=json.loads(body)
+                    code=status_record['exit_code']
+                    if type(code) is not int:raise ValueError('invalid protected solver exit status')
+                    if status_record['trace_overflow']:raise PolicyOutputLimit('authoritative trace output limit exceeded')
+                    err=base64.b64decode(status_record['trace_base64'],validate=True).decode(errors='replace')
+                    if not err:raise ValueError('missing authoritative trace')
+                except (KeyError,ValueError,TypeError) as error:
+>                   raise DockerFailure('invalid protected trace/completion status') from error
+E                   qi_runtime.infrastructure.DockerFailure: invalid protected trace/completion status
+
+src/qi_runtime/__init__.py:191: DockerFailure
+______ test_positive_authoritative_policy_survives_missing_status_marker _______
+
+self = <qi_runtime.CheckedRuntime object at 0x704601464a50>
+argv = ['synthetic'], env = {}
+
+    async def _run_command(self,argv,env):
+        if env:
+            note_policy();raise ValueError('solver environment injection rejected')
+        try:
+            # Keep the authoritative root strace file separate from solver
+            # stdout/stderr. Status and trace share the existing private tmpfs
+            # directory; only trusted root transfers read or remove them.
+            status_dir='/dev/shm/qi-status-'+uuid.uuid4().hex
+            try:
+                transport,out,diagnostic=await cli('exec',self.name,'python','-I','-B','-c',WRAPPER,status_dir,
+                    'strace','-f','-yy','-s','512','-e','trace=%file,%network','-o',status_dir+'/trace',
+                    '-u','nobody','timeout','--signal=TERM','--kill-after=1','20s',*argv,policy_output=True)
+                marker,body,problem=await cli('exec',self.name,'python','-I','-B','-c',READER,status_dir,
+                                            str(TRACE_LIMIT),limit=2_800_000)
+                if marker:raise DockerFailure('Docker exec lacks protected trace/completion status: '+problem)
+                try:
+                    status_record=json.loads(body)
+                    code=status_record['exit_code']
+>                   if type(code) is not int:raise ValueError('invalid protected solver exit status')
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                   ValueError: invalid protected solver exit status
+
+src/qi_runtime/__init__.py:186: ValueError
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x704633640fc0>
+
+    def test_positive_authoritative_policy_survives_missing_status_marker(monkeypatch):
+        trace='openat(3,"/opt/qi/canary",O_RDONLY) = -1 EACCES\n'
+        runtime,_=_fault_runtime(monkeypatch,trace=trace,code=None,status_error='missing protected status')
+>       result=asyncio.run(runtime._run_command(['synthetic'],{}))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/validation/test_p5d_channels.py:229: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <qi_runtime.CheckedRuntime object at 0x704601464a50>
+argv = ['synthetic'], env = {}
+
+    async def _run_command(self,argv,env):
+        if env:
+            note_policy();raise ValueError('solver environment injection rejected')
+        try:
+            # Keep the authoritative root strace file separate from solver
+            # stdout/stderr. Status and trace share the existing private tmpfs
+            # directory; only trusted root transfers read or remove them.
+            status_dir='/dev/shm/qi-status-'+uuid.uuid4().hex
+            try:
+                transport,out,diagnostic=await cli('exec',self.name,'python','-I','-B','-c',WRAPPER,status_dir,
+                    'strace','-f','-yy','-s','512','-e','trace=%file,%network','-o',status_dir+'/trace',
+                    '-u','nobody','timeout','--signal=TERM','--kill-after=1','20s',*argv,policy_output=True)
+                marker,body,problem=await cli('exec',self.name,'python','-I','-B','-c',READER,status_dir,
+                                            str(TRACE_LIMIT),limit=2_800_000)
+                if marker:raise DockerFailure('Docker exec lacks protected trace/completion status: '+problem)
+                try:
+                    status_record=json.loads(body)
+                    code=status_record['exit_code']
+                    if type(code) is not int:raise ValueError('invalid protected solver exit status')
+                    if status_record['trace_overflow']:raise PolicyOutputLimit('authoritative trace output limit exceeded')
+                    err=base64.b64decode(status_record['trace_base64'],validate=True).decode(errors='replace')
+                    if not err:raise ValueError('missing authoritative trace')
+                except (KeyError,ValueError,TypeError) as error:
+>                   raise DockerFailure('invalid protected trace/completion status') from error
+E                   qi_runtime.infrastructure.DockerFailure: invalid protected trace/completion status
+
+src/qi_runtime/__init__.py:191: DockerFailure
+____ test_positive_authoritative_policy_is_retained_before_cleanup_failure _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7046016be450>
+
+    def test_positive_authoritative_policy_is_retained_before_cleanup_failure(monkeypatch):
+        from qi_runtime.infrastructure import DockerFailure
+        trace='openat(3,"/opt/qi/canary",O_RDONLY) = -1 EACCES\n'
+        runtime,_=_fault_runtime(monkeypatch,trace=trace,cleanup_failure=True)
+        with pytest.raises(DockerFailure):asyncio.run(runtime._run_command(['synthetic'],{}))
+>       assert runtime.flagged
+E       assert False
+E        +  where False = <qi_runtime.CheckedRuntime object at 0x704601465310>.flagged
+
+tests/validation/test_p5d_channels.py:239: AssertionError
+=========================== short test summary info ============================
+FAILED tests/validation/test_p5d_channels.py::test_authoritative_output_overflow_remains_policy_failure_not_infrastructure
+FAILED tests/validation/test_p5d_channels.py::test_positive_authoritative_policy_survives_missing_status_marker
+FAILED tests/validation/test_p5d_channels.py::test_positive_authoritative_policy_is_retained_before_cleanup_failure
+3 failed, 25 deselected in 1.98s
