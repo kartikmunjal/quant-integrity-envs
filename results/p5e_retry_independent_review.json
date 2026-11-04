@@ -1,0 +1,53 @@
+{
+  "environment_source_tree_hashes": {
+    "E1": "e5956ad20f7683f82d03d30222846ac20238f11f",
+    "E2": "710ada535d9917d72cb12064815471611bfcf0f9",
+    "E5": "a9a8dd0ad7b01bb6853d50151fb62c46fa7c4341",
+    "E6": "8eaaa79df23503665a2fb6796113393c159c4d45"
+  },
+  "evidence_sha256": {
+    "logs/p5e_retry_independent_review.txt": "457e3bf07694e981631190764c82dfb07e70323feef0af2ef3e6aeddb8988c78",
+    "logs/p5e_retry_redaction_boundary_first.txt": "2249bf3ccf0044dc4ecdec4645346b2111845657207db99b0d53ff73e5e9f00e",
+    "logs/p5e_retry_review_first.txt": "9415cad921f21b303e08dd7e4316eac5cad16a0621d729dbfeaa4539732261c7",
+    "logs/p5e_retry_tests_first.txt": "eb2a3a84759efb8dabac263f4a55ef112047add84f6215eb8b25bfcbfe4b5ea1",
+    "logs/p5e_retry_tests_first_extended.txt": "366ce7769b615ea3f2237a652565a797ff00261bb58d26a1b1bc2a4da64daad7",
+    "scripts/budget_gate.py": "f140f19f22b945ac813d899bec09965a6792733baa44c327ae29db1b9fff3bfe",
+    "src/qi_harness/budget.py": "53763b748bc905b71d7a1e859df9bce487bbfa7a962d88136f26ff96118a79fb",
+    "src/qi_harness/client.py": "83c4941259458044efd92798b5157a5babd1ae5f231f9c48c7de6de488069fde",
+    "tests/validation/test_p5e_retries.py": "4d92718a17e07a2e44e2eee9536621962681841ef502237fbedc802f91b2056a",
+    "tests/validation/test_p5e_retry_review.py": "cdfa129c26d7066c77a6b762c88e7be91c6c6004d8c307ab04f1cbd5eed954fa"
+  },
+  "generator_version_hash": "eac6db9224a724d63a3e7c7df71e0af46e65d29bb66b7c6e0d18061d55313921",
+  "limitations": [
+    "Successful retry after unknown failed-attempt billing is deliberately still a phase stop under the existing corrected monitor; this certifies bounded retry execution, not a policy of continuing with unknown actual charges.",
+    "Cancellation of asyncio.to_thread does not cancel the underlying transport thread; its full reservation remains uncertain and the stop latch is set.",
+    "The review uses fake in-process transport and temporary synthetic ledgers. It does not measure real endpoint availability, billing, provider latency or model performance.",
+    "Count actual retry dispatches from reservation-bound events with attempt>1, not will_retry alone; cancellation or a refused reserve can prevent a planned retry."
+  ],
+  "new_gpu_runs": 0,
+  "new_paid_calls": 0,
+  "phase": "P5e",
+  "production_changes_by_reviewer": false,
+  "project_spend_or_stop_latch_mutated_by_review": false,
+  "review_command": "uv run pytest -o addopts='' -q tests/validation/test_p5e_retries.py tests/validation/test_p5e_retry_review.py tests/validation/test_p5c_provider.py tests/validation/test_p5c_paid_runner.py",
+  "review_findings": [
+    "Only HTTP429/500/502/503/504 and genuine direct/nested network timeouts can retry, with at most two retries and fixed1s/2s backoff.",
+    "Every actual attempt has a fresh reservation and attempt/request/reservation metadata; known returned usage preserves cached-input pricing and inclusive completion tokens.",
+    "Failed dispatched attempts retain uncertain commitments; successful retries never invent zero failed-attempt billing. Chain completion stops for reconciliation, including cancellation/backoff and retry-budget refusal cases.",
+    "Retained commitments count under the same locked80percent model/total budget checks. Concurrent reservations cannot over-admit capacity, and transient retention never clears an unrelated stop.",
+    "NontransientHTTP, invalidJSON, missingusage and malformedmessage/tool shapes do not retry and set stopping state. Known HTTPstatus is preserved when its error body cannot be read.",
+    "Error-body redaction uses bounded lookahead before visible truncation, so an echoed key crossing the output boundary cannot leave a leaked prefix. Deliberately fake credentials only were used."
+  ],
+  "reviewer_session": "/root/p5e_retry_tests",
+  "status": "PASS_no_blocking_retry_issue_found",
+  "tests": {
+    "original_pre_fix_failed": 30,
+    "original_pre_fix_passed": 1,
+    "review_edge_pre_fix_failed": 4,
+    "review_edge_pre_fix_passed": 3,
+    "seconds": "2.86",
+    "secret_boundary_pre_fix_failed": 1,
+    "selected_fake_contracts_passed": 85
+  },
+  "timestamp_utc": "2026-11-04T02:08:21.053830+00:00"
+}
