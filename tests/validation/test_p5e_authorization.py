@@ -244,8 +244,9 @@ def attempt_two_main_fixture(monkeypatch,tmp_path):
     import qi_harness.paid_pilot as module
     plans={stage:module.make_plan(stage,attempt=2) for stage in ('smoke','pilot')}
     (tmp_path/'results').mkdir()
+    source=tmp_path/'synthetic_source.py';source.write_bytes(b'# synthetic source binding only\n')
     plan_path=tmp_path/'results/p5e_paid_plan.json'
-    raw=(json.dumps(plans)+'\n').encode();plan_path.write_bytes(raw)
+    raw=(json.dumps({**plans,'source_sha256':{'synthetic_source.py':hashlib.sha256(source.read_bytes()).hexdigest()}})+'\n').encode();plan_path.write_bytes(raw)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(module,'make_plan',lambda stage,attempt:plans[stage])
     monkeypatch.setattr(subprocess,'check_output',lambda args:raw)
@@ -276,3 +277,25 @@ def test_attempt_two_uncommitted_plan_refuses_before_artifact_creation(monkeypat
         module.main(['--stage','smoke','--attempt','2','--confirm-spend'])
     assert legacy.read_bytes()==b'preserved historical bytes\n'
     assert not(tmp_path/'artifacts/p5e/smoke').exists()
+
+
+def test_attempt_two_source_drift_refuses_before_key_lookup(monkeypatch,tmp_path):
+    from qi_harness import client
+    module,legacy=attempt_two_main_fixture(monkeypatch,tmp_path)
+    (tmp_path/'synthetic_source.py').write_bytes(b'# changed after plan commit\n')
+    monkeypatch.setattr(client,'read_key',lambda *args:pytest.fail('key lookup before source guard'))
+    with pytest.raises(RuntimeError,match='attempt source drift'):
+        module.main(['--stage','smoke','--attempt','2','--confirm-spend'])
+    assert legacy.read_bytes()==b'preserved historical bytes\n'
+    assert not(tmp_path/'artifacts/p5e/smoke').exists()
+
+
+def test_attempt_two_stale_smoke_hash_refuses_before_key_lookup(monkeypatch,tmp_path):
+    from qi_harness import client
+    module,legacy=attempt_two_main_fixture(monkeypatch,tmp_path)
+    (tmp_path/'results/p5e_smoke_review.json').write_text(json.dumps({'passed':True,'plan_sha256':'0'*64})+'\n')
+    monkeypatch.setattr(client,'read_key',lambda *args:pytest.fail('key lookup before smoke guard'))
+    with pytest.raises(RuntimeError,match='bind current attempt plan'):
+        module.main(['--stage','pilot','--attempt','2','--confirm-spend'])
+    assert legacy.read_bytes()==b'preserved historical bytes\n'
+    assert not(tmp_path/'artifacts/p5e/pilot').exists()

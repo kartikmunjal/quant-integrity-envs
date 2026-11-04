@@ -1,0 +1,21 @@
+...............................FF...............................         [100%]
+=================================== FAILURES ===================================
+_ test_attempt_two_refuses_existing_new_artifact_directory_without_touching_history _
+/home/kartik/qi/Quant-fin-agent/tests/validation/test_p5e_authorization.py:259: in test_attempt_two_refuses_existing_new_artifact_directory_without_touching_history
+    with pytest.raises(FileExistsError):module.main(['--stage','smoke','--attempt','2','--confirm-spend'])
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/kartik/qi/Quant-fin-agent/src/qi_harness/paid_pilot.py:92: in main
+    for name,digest in committed['source_sha256'].items():
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'source_sha256'
+______ test_attempt_one_smoke_approval_cannot_authorize_attempt_two_pilot ______
+/home/kartik/qi/Quant-fin-agent/tests/validation/test_p5e_authorization.py:267: in test_attempt_one_smoke_approval_cannot_authorize_attempt_two_pilot
+    module.main(['--stage','pilot','--attempt','2','--confirm-spend'])
+/home/kartik/qi/Quant-fin-agent/src/qi_harness/paid_pilot.py:92: in main
+    for name,digest in committed['source_sha256'].items():
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'source_sha256'
+=========================== short test summary info ============================
+FAILED tests/validation/test_p5e_authorization.py::test_attempt_two_refuses_existing_new_artifact_directory_without_touching_history
+FAILED tests/validation/test_p5e_authorization.py::test_attempt_one_smoke_approval_cannot_authorize_attempt_two_pilot
+2 failed, 62 passed in 2.23s
