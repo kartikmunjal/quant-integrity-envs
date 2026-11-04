@@ -63,8 +63,10 @@ class BudgetController:
         if self.spend_path.exists():
             with self.spend_path.open(newline='') as handle:
                 for row in csv.DictReader(handle):
-                    if row['status'] in ('accepted','stop') and row['description']=='model token usage '+model:
-                        model_total+=_money(row['amount_usd'])
+                    if row['category']=='api' and row['status'] in ('accepted','stop'):
+                        if (row['description']=='model token usage '+model
+                                or not row['description'].startswith('model token usage ')):
+                            model_total+=_money(row['amount_usd'])
         for row in state['pending'].values():
             total+=Decimal(row['amount'])
             if row['model']==model:model_total+=Decimal(row['amount'])
@@ -114,3 +116,51 @@ class BudgetController:
         with self._locked() as state:
             if reservation not in state['pending']:raise ValueError('unknown reservation')
             state['pending'][reservation]['uncertain']=True;state['stop']=True
+
+    def retain_transient(self,reservation):
+        """Retain a failed-attempt bound during one authorized retry chain.
+
+        This never clears a stop. The client must latch at chain completion if
+        any failed attempt still has unknown billing, even after a good reply.
+        """
+        with self._locked() as state:
+            if reservation not in state['pending']:raise ValueError('unknown reservation')
+            state['pending'][reservation]['uncertain']=True
+
+    @staticmethod
+    def _owner_metadata(authorization,reason):
+        if not all(isinstance(v,str) and v.strip() and len(v)<=4096 for v in (authorization,reason)):
+            raise ValueError('explicit owner authorization and reason required')
+        return authorization.strip(),reason.strip()
+
+    def reconcile_owner_reported(self,total,authorization,reason):
+        """Append the exact owner-reported cumulative API gap; never clear stop."""
+        authorization,reason=self._owner_metadata(authorization,reason)
+        total=_money(total)
+        with self._locked() as state:
+            if state['pending']:raise RuntimeError('pending reservations require reconciliation first')
+            totals=read_spend(self.spend_path);gap=total-totals['api']
+            if gap<0:raise ValueError('owner-reported total is below recorded ledger')
+            if gap:
+                caps,fraction=load_limits(self.prereg_path)
+                decision=decide('api',gap,totals,caps,fraction)
+                append_record(self.spend_path,'api',gap,
+                    'owner-reported dashboard reconciliation '+authorization+'; '+reason+'; cumulative API total '+str(total),
+                    'stop' if decision.stop_required else 'accepted')
+                state['stop'] |= decision.stop_required
+            return gap
+
+    def resume_owner_authorized(self,authorization,reason):
+        """Audit before clearing under the same reservation lock; no cap override."""
+        authorization,reason=self._owner_metadata(authorization,reason)
+        with self._locked() as state:
+            if state['pending']:raise RuntimeError('pending reservations prevent owner resume')
+            caps,fraction=load_limits(self.prereg_path)
+            decisions=[decide(category,0,read_spend(self.spend_path),caps,fraction) for category in ('api','gpu')]
+            if (any(not d.accepted or d.stop_required for d in decisions)
+                    or any(self._pilot_stop(model,0,state) for model in self.book.models)):
+                raise RuntimeError('owner resume cannot override cap or 80 percent stop')
+            append_record(self.spend_path,'api',_money(0),'owner-authorized resume '+authorization+'; '+reason,'accepted')
+            with self.spend_path.open('rb') as stream:os.fsync(stream.fileno())
+            state['stop']=False
+            state.pop('stop_reason',None)

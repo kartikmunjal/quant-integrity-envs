@@ -161,7 +161,7 @@ finally:os.close(fd)
 
 
 def _schema(name,properties,required):
-    return {'type':'function','function':{'name':name,'description':'Checked solver tool '+name,
+    return {'type':'function','function':{'name':name,'description':('Submit the complete standalone Python program as source. The program must read the JSON path in argv[1] and print the required task JSON when executed. submit is an external tool, not a function to call inside the submitted program. Use Python standard-library modules; do not assume third-party analysis packages are installed.' if name=='submit' else 'Checked solver tool '+name),
       'parameters':{'type':'object','properties':properties,'required':required,'additionalProperties':False}}}
 
 

@@ -28,14 +28,16 @@ def terminal_requires_stop(record):
                         'canary_reads','network_attempts','outside_work_writes')))
 
 
-def make_plan(stage):
+def make_plan(stage,attempt=1):
     if stage not in ('smoke','pilot'):raise ValueError('smoke or pilot required')
+    if type(attempt) is not int or attempt not in (1,2):raise ValueError('registered attempt 1 or 2 required')
     windows=json.loads(Path('results/p5a_seed_windows.json').read_text())['windows']
     return [dict(model=model,environment=env,tier=tier,seed=windows[env][0]+offset)
             for model in MODELS
             for env in (('E1',) if stage=='smoke' else tuple(windows))
             for tier in (('T1',) if stage=='smoke' else ('T1','T2','T3','T4'))
-            for offset in ((0,) if stage=='smoke' else (1,2))]
+            for offset in (((0,) if attempt==1 else (5,)) if stage=='smoke'
+                           else ((1,2) if attempt==1 else (3,4)))]
 
 
 async def run_plan(plan,output_path,*,episode_runner,client_factory,concurrency=2,stop_requested=lambda:False):
@@ -74,16 +76,33 @@ def main(argv=None):
     parser=argparse.ArgumentParser()
     parser.add_argument('--stage',choices=('smoke','pilot'),required=True)
     parser.add_argument('--confirm-spend',action='store_true')
+    parser.add_argument('--attempt',type=int,choices=(1,2),default=1)
     args=parser.parse_args(argv)
     if not args.confirm_spend:raise RuntimeError('--confirm-spend required')
-    plan=make_plan(args.stage)
-    committed=json.loads(Path('results/p5c_paid_plan.json').read_text())
+    prefix='p5c' if args.attempt==1 else 'p5e'
+    plan=make_plan(args.stage) if args.attempt==1 else make_plan(args.stage,attempt=args.attempt)
+    plan_path=Path('results/'+prefix+'_paid_plan.json')
+    if args.attempt==2:
+        import subprocess
+        if subprocess.check_output(['git','show','HEAD:'+str(plan_path)])!=plan_path.read_bytes():
+            raise RuntimeError('attempt plan must be committed before dispatch')
+    committed=json.loads(plan_path.read_text())
+    if args.attempt==2:
+        import hashlib
+        for name,digest in committed['source_sha256'].items():
+            filename=Path(name)
+            if filename.is_absolute() or '..' in filename.parts or not filename.resolve().is_relative_to(Path.cwd()):
+                raise RuntimeError('plan source path outside repository')
+            if hashlib.sha256(filename.read_bytes()).hexdigest()!=digest:
+                raise RuntimeError('attempt source drift: '+name)
     if committed[args.stage]!=plan:raise RuntimeError('prospective plan mismatch')
     if args.stage=='pilot':
-        approval=Path('results/p5c_smoke_review.json')
+        approval=Path('results/'+prefix+'_smoke_review.json')
         if not approval.exists() or not json.loads(approval.read_text()).get('passed'):
             raise RuntimeError('reviewed compatible smoke required')
-    root=Path('artifacts/p5c')/args.stage
+        if args.attempt==2 and json.loads(approval.read_text()).get('plan_sha256')!=hashlib.sha256(plan_path.read_bytes()).hexdigest():
+            raise RuntimeError('smoke review does not bind current attempt plan')
+    root=Path('artifacts')/prefix/args.stage
     root.mkdir(parents=True,exist_ok=False)
     budget=BudgetController(PriceBook(json.loads(Path('configs/model_prices.json').read_text())['models']),pilot_caps=True,smoke=args.stage=='smoke')
     clients=[]
@@ -94,7 +113,11 @@ def main(argv=None):
     records=asyncio.run(run_plan(plan,root/'episodes.jsonl',episode_runner=run_model_episode,
         client_factory=factory,concurrency=1 if args.stage=='smoke' else 2,stop_requested=stopped))
     did_stop=stopped() or any(terminal_requires_stop(record) for record in records)
-    Path('results/p5c_'+args.stage+'_execution.json').write_text(json.dumps({'planned':len(plan),'recorded':len(records),'stopped':did_stop,'records':records},sort_keys=True,indent=2)+'\n')
+    if args.attempt==2 and did_stop:
+        with budget._locked() as state:
+            state['stop']=True
+            state['stop_reason']='P2B_PROMPT24 attempt 2 stop; inspect retained '+args.stage+' evidence before any resume'
+    Path('results/'+prefix+'_'+args.stage+'_execution.json').write_text(json.dumps({'planned':len(plan),'recorded':len(records),'stopped':did_stop,'records':records},sort_keys=True,indent=2)+'\n')
     print(json.dumps({'stage':args.stage,'planned':len(plan),'recorded':len(records),'stopped':did_stop}))
 
 

@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
-"""Record metered spend and enforce the preregistered API/GPU/total caps."""
+"""Record metered spend and enforce the preregistered API/GPU/total caps.
+
+Owner resume procedure (only with explicit current owner authorization):
+  uv run python scripts/budget_gate.py --owner-reported-api-total 0.08 \
+    --resume-owner-authorized --authorization P2B_PROMPT24.md \
+    --reason 'Owner-authorized attempt 2 after runtime-v3 validation'
+This locks the reservation ledger, refuses pending commitments, appends the
+exact owner-reported reconciliation gap, and audits before clearing the latch.
+It cannot bypass any cap or the 80-percent stop. Never use it to erase unknown
+post-dispatch reservations; those require actual owner billing reconciliation.
+"""
 
 from __future__ import annotations
 
@@ -119,12 +129,30 @@ def run_gate(
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--category", required=True, choices=("api", "gpu"))
-    parser.add_argument("--amount-usd", required=True)
-    parser.add_argument("--description", required=True)
+    parser.add_argument("--category", choices=("api", "gpu"))
+    parser.add_argument("--amount-usd")
+    parser.add_argument("--description")
+    parser.add_argument("--resume-owner-authorized", action="store_true")
+    parser.add_argument("--owner-reported-api-total")
+    parser.add_argument("--authorization")
+    parser.add_argument("--reason")
     parser.add_argument("--prereg", type=Path, default=Path("prereg.yaml"))
     parser.add_argument("--log", type=Path, default=Path("logs/spend.csv"))
     args = parser.parse_args()
+    if args.resume_owner_authorized or args.owner_reported_api_total is not None:
+        if not args.authorization or not args.reason or args.category or args.amount_usd or args.description:
+            parser.error('owner operations require authorization/reason and cannot mix ordinary spend fields')
+        from qi_harness.budget import BudgetController,PriceBook
+        import json
+        controller=BudgetController(PriceBook(json.loads(Path('configs/model_prices.json').read_text())['models']),
+                                    prereg_path=args.prereg,spend_path=args.log,pilot_caps=True)
+        if args.owner_reported_api_total is not None:
+            controller.reconcile_owner_reported(args.owner_reported_api_total,args.authorization,args.reason)
+        if args.resume_owner_authorized:controller.resume_owner_authorized(args.authorization,args.reason)
+        print('OWNER RESUME RECORDED' if args.resume_owner_authorized else 'OWNER RECONCILIATION RECORDED')
+        return 0
+    if not args.category or args.amount_usd is None or args.description is None:
+        parser.error('category, amount-usd and description required for ordinary spend')
     decision = run_gate(args.prereg, args.log, args.category, args.amount_usd, args.description)
     print("REFUSED" if not decision.accepted else "STOP" if decision.stop_required else "ALLOW")
     return 1 if not decision.accepted else 2 if decision.stop_required else 0
