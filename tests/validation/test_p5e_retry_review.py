@@ -125,3 +125,21 @@ def test_concurrent_reservations_cannot_ignore_retained_bounds(tmp_path):
     assert all(row['uncertain'] for row in saved['pending'].values())
     with pytest.raises(RuntimeError):controller.reserve('gpt-6-sol',0,100000)
     assert set(state(controller)['pending'])==set(accepted)
+
+
+def test_error_body_bound_does_not_expose_a_truncated_secret_prefix(monkeypatch,tmp_path):
+    from qi_harness import client as module
+    controller=budget(tmp_path)
+    monkeypatch.setenv('QI_PILOT_API_KEY',FAKE)
+    secret_prefix=FAKE[:12]
+    raw=b'x'*(16384-len(secret_prefix))+FAKE.encode()+b' trailing diagnostic'
+    class Opener:
+        def open(self,request,timeout):
+            raise HTTPError(request.full_url,400,'synthetic',{},io.BytesIO(raw))
+    monkeypatch.setattr(module,'build_opener',lambda *args:Opener())
+    instance=module.CompatibleClient(configuration(),controller)
+    with pytest.raises(RuntimeError):invoke(instance)
+    serialized=json.dumps(instance.events)
+    assert FAKE not in serialized
+    assert secret_prefix not in serialized, 'truncate only after complete-secret redaction'
+    assert instance.stop_required
