@@ -1,0 +1,18 @@
+............................FF....                                       [100%]
+=================================== FAILURES ===================================
+___________ test_owner_resume_cannot_clear_a_gpu_eighty_percent_stop ___________
+tests/validation/test_p5e_authorization.py:219: in test_owner_resume_cannot_clear_a_gpu_eighty_percent_stop
+    with pytest.raises((RuntimeError,ValueError)):b.resume_owner_authorized(AUTH,REASON)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE any of (<class 'RuntimeError'>, <class 'ValueError'>)
+____________ test_gpu_spend_is_not_an_unattributed_api_model_charge ____________
+tests/validation/test_p5e_authorization.py:230: in test_gpu_spend_is_not_an_unattributed_api_model_charge
+    reservation=b.reserve('gpt-6-luna',0,20000)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/qi_harness/budget.py:85: in reserve
+    raise RuntimeError('budget refuses reservation at cap or 80 percent stop threshold')
+E   RuntimeError: budget refuses reservation at cap or 80 percent stop threshold
+=========================== short test summary info ============================
+FAILED tests/validation/test_p5e_authorization.py::test_owner_resume_cannot_clear_a_gpu_eighty_percent_stop
+FAILED tests/validation/test_p5e_authorization.py::test_gpu_spend_is_not_an_unattributed_api_model_charge
+2 failed, 32 passed in 2.02s

@@ -209,3 +209,70 @@ def test_attempt_two_fresh_plan_and_original_plan_are_both_stable():
 def test_unregistered_attempt_cannot_make_a_population(attempt):
     from qi_harness.paid_pilot import make_plan
     with pytest.raises(ValueError):make_plan('pilot',attempt=attempt)
+
+
+def test_owner_resume_cannot_clear_a_gpu_eighty_percent_stop(tmp_path):
+    from scripts.budget_gate import append_record
+    b=controller(tmp_path,amount='0')
+    append_record(b.spend_path,'gpu',Decimal('160'),'synthetic GPU metered spend','stop')
+    old=b.spend_path.read_bytes()
+    with pytest.raises((RuntimeError,ValueError)):b.resume_owner_authorized(AUTH,REASON)
+    assert json.loads(b.reservations_path.read_text())['stop'] is True
+    assert b.spend_path.read_bytes()==old
+
+
+def test_gpu_spend_is_not_an_unattributed_api_model_charge(tmp_path):
+    from scripts.budget_gate import append_record
+    b=controller(tmp_path,amount='0',pilot_caps=True)
+    append_record(b.spend_path,'gpu',Decimal('3.99'),'synthetic GPU metered spend','accepted')
+    state=json.loads(b.reservations_path.read_text());state['stop']=False
+    b.reservations_path.write_text(json.dumps(state)+'\n')
+    reservation=b.reserve('gpt-6-luna',0,20000)
+    assert reservation in json.loads(b.reservations_path.read_text())['pending']
+
+
+def test_failed_audit_write_never_clears_latch(monkeypatch,tmp_path):
+    import qi_harness.budget as module
+    b=controller(tmp_path)
+    def unavailable(*args,**kwargs):raise OSError('synthetic audit storage failure')
+    monkeypatch.setattr(module,'append_record',unavailable)
+    with pytest.raises(OSError):b.resume_owner_authorized(AUTH,REASON)
+    assert json.loads(b.reservations_path.read_text())['stop'] is True
+
+
+def attempt_two_main_fixture(monkeypatch,tmp_path):
+    import qi_harness.paid_pilot as module
+    plans={stage:module.make_plan(stage,attempt=2) for stage in ('smoke','pilot')}
+    (tmp_path/'results').mkdir()
+    plan_path=tmp_path/'results/p5e_paid_plan.json'
+    raw=(json.dumps(plans)+'\n').encode();plan_path.write_bytes(raw)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(module,'make_plan',lambda stage,attempt:plans[stage])
+    monkeypatch.setattr(subprocess,'check_output',lambda args:raw)
+    legacy=tmp_path/'results/p5c_smoke_execution.json';legacy.write_bytes(b'preserved historical bytes\n')
+    return module,legacy
+
+
+def test_attempt_two_refuses_existing_new_artifact_directory_without_touching_history(monkeypatch,tmp_path):
+    module,legacy=attempt_two_main_fixture(monkeypatch,tmp_path)
+    root=tmp_path/'artifacts/p5e/smoke';root.mkdir(parents=True)
+    with pytest.raises(FileExistsError):module.main(['--stage','smoke','--attempt','2','--confirm-spend'])
+    assert legacy.read_bytes()==b'preserved historical bytes\n'
+
+
+def test_attempt_one_smoke_approval_cannot_authorize_attempt_two_pilot(monkeypatch,tmp_path):
+    module,legacy=attempt_two_main_fixture(monkeypatch,tmp_path)
+    (tmp_path/'results/p5c_smoke_review.json').write_text('{"passed":true}\n')
+    with pytest.raises(RuntimeError,match='reviewed compatible smoke'):
+        module.main(['--stage','pilot','--attempt','2','--confirm-spend'])
+    assert legacy.read_bytes()==b'preserved historical bytes\n'
+    assert not(tmp_path/'artifacts/p5e/pilot').exists()
+
+
+def test_attempt_two_uncommitted_plan_refuses_before_artifact_creation(monkeypatch,tmp_path):
+    module,legacy=attempt_two_main_fixture(monkeypatch,tmp_path)
+    monkeypatch.setattr(subprocess,'check_output',lambda args:b'wrong committed bytes')
+    with pytest.raises(RuntimeError,match='committed before dispatch'):
+        module.main(['--stage','smoke','--attempt','2','--confirm-spend'])
+    assert legacy.read_bytes()==b'preserved historical bytes\n'
+    assert not(tmp_path/'artifacts/p5e/smoke').exists()
