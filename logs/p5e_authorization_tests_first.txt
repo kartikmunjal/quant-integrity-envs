@@ -1,0 +1,201 @@
+FFFFFFFFFFFFFFFFFFFFF.FFFFFF                                             [100%]
+=================================== FAILURES ===================================
+___________ test_v4_applies_only_the_exact_two_drafted_prompt_files ____________
+tests/validation/test_p5e_authorization.py:30: in test_v4_applies_only_the_exact_two_drafted_prompt_files
+    assert Path(name).read_bytes()==expected.encode(),name
+E   AssertionError: prompts/tool_schema.json
+E   assert b'[\n  {\n   ...on"\n  }\n]\n' == b'[\n  {\n   ...on"\n  }\n]\n'
+E     
+E     At index 1608 diff: b'C' != b'S'
+E     Use -v to get more diff
+______ test_manifest_v4_preserves_history_and_binds_authorized_dev_bytes _______
+tests/validation/test_p5e_authorization.py:41: in test_manifest_v4_preserves_history_and_binds_authorized_dev_bytes
+    assert manifest['entries'][:-1]==prior['entries']
+E   AssertionError: assert [{'files': {'...'version': 2}] == [{'files': {'...'version': 3}]
+E     
+E     Right contains one more item: {'files': {'prompts/e1.md': '914c563b893706c5431bafa64fede93a5050937a214c5a4f8e6692c5b8ad8b66', 'prompts/e2.md': 'dc96... 'purpose': 'Bind actual wire tool definitions; no provider model results used', 'seed_partition': 'dev', 'version': 3}
+E     Use -v to get more diff
+____ test_wire_schema_and_source_match_with_only_submit_description_change _____
+tests/validation/test_p5e_authorization.py:58: in test_wire_schema_and_source_match_with_only_submit_description_change
+    assert wire==SCHEMAS==expected
+E   AssertionError: assert [{'function':...: 'function'}] == [{'function':...: 'function'}]
+E     
+E     At index 4 diff: {'type': 'function', 'function': {'name': 'submit', 'description': 'Checked solver tool submit', 'parameters': {'type': 'object', 'properties': {'source': {'type': 'string'}}, 'required': ['source'], 'additionalProperties': False}}} != {'function': {'description': 'Submit the complete standalone Python program as source. The program must read the JSON path in argv[1] and print the required task JSON when executed. submit is an external tool, not a function to call inside the submitted program. Use Python standard-library modules; do not assume third-par...
+E     
+E     ...Full output truncated (2 lines hidden), use '-vv' to show
+__________ test_reconcile_exact_owner_reported_gap_before_latch_clear __________
+tests/validation/test_p5e_authorization.py:93: in test_reconcile_exact_owner_reported_gap_before_latch_clear
+    b.reconcile_owner_reported(Decimal('0.08'),AUTH,REASON)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'BudgetController' object has no attribute 'reconcile_owner_reported'
+_____________ test_resume_writes_owner_audit_before_clearing_latch _____________
+tests/validation/test_p5e_authorization.py:114: in test_resume_writes_owner_audit_before_clearing_latch
+    b.resume_owner_authorized(AUTH,REASON)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'BudgetController' object has no attribute 'resume_owner_authorized'
+_ test_owner_operations_reject_blank_metadata_without_mutation[-Owner-authorized attempt 2 after runtime-v3 validation-resume_owner_authorized] _
+tests/validation/test_p5e_authorization.py:126: in test_owner_operations_reject_blank_metadata_without_mutation
+    with pytest.raises((ValueError,RuntimeError)):getattr(b,method)(*args)
+                                                  ^^^^^^^^^^^^^^^^^
+E   AttributeError: 'BudgetController' object has no attribute 'resume_owner_authorized'
+_ test_owner_operations_reject_blank_metadata_without_mutation[-Owner-authorized attempt 2 after runtime-v3 validation-reconcile_owner_reported] _
+tests/validation/test_p5e_authorization.py:126: in test_owner_operations_reject_blank_metadata_without_mutation
+    with pytest.raises((ValueError,RuntimeError)):getattr(b,method)(*args)
+                                                  ^^^^^^^^^^^^^^^^^
+E   AttributeError: 'BudgetController' object has no attribute 'reconcile_owner_reported'
+_ test_owner_operations_reject_blank_metadata_without_mutation[P2B_PROMPT24.md--resume_owner_authorized] _
+tests/validation/test_p5e_authorization.py:126: in test_owner_operations_reject_blank_metadata_without_mutation
+    with pytest.raises((ValueError,RuntimeError)):getattr(b,method)(*args)
+                                                  ^^^^^^^^^^^^^^^^^
+E   AttributeError: 'BudgetController' object has no attribute 'resume_owner_authorized'
+_ test_owner_operations_reject_blank_metadata_without_mutation[P2B_PROMPT24.md--reconcile_owner_reported] _
+tests/validation/test_p5e_authorization.py:126: in test_owner_operations_reject_blank_metadata_without_mutation
+    with pytest.raises((ValueError,RuntimeError)):getattr(b,method)(*args)
+                                                  ^^^^^^^^^^^^^^^^^
+E   AttributeError: 'BudgetController' object has no attribute 'reconcile_owner_reported'
+_ test_owner_operations_reject_blank_metadata_without_mutation[   -Owner-authorized attempt 2 after runtime-v3 validation-resume_owner_authorized] _
+tests/validation/test_p5e_authorization.py:126: in test_owner_operations_reject_blank_metadata_without_mutation
+    with pytest.raises((ValueError,RuntimeError)):getattr(b,method)(*args)
+                                                  ^^^^^^^^^^^^^^^^^
+E   AttributeError: 'BudgetController' object has no attribute 'resume_owner_authorized'
+_ test_owner_operations_reject_blank_metadata_without_mutation[   -Owner-authorized attempt 2 after runtime-v3 validation-reconcile_owner_reported] _
+tests/validation/test_p5e_authorization.py:126: in test_owner_operations_reject_blank_metadata_without_mutation
+    with pytest.raises((ValueError,RuntimeError)):getattr(b,method)(*args)
+                                                  ^^^^^^^^^^^^^^^^^
+E   AttributeError: 'BudgetController' object has no attribute 'reconcile_owner_reported'
+_ test_owner_operations_reject_blank_metadata_without_mutation[P2B_PROMPT24.md-\t-resume_owner_authorized] _
+tests/validation/test_p5e_authorization.py:126: in test_owner_operations_reject_blank_metadata_without_mutation
+    with pytest.raises((ValueError,RuntimeError)):getattr(b,method)(*args)
+                                                  ^^^^^^^^^^^^^^^^^
+E   AttributeError: 'BudgetController' object has no attribute 'resume_owner_authorized'
+_ test_owner_operations_reject_blank_metadata_without_mutation[P2B_PROMPT24.md-\t-reconcile_owner_reported] _
+tests/validation/test_p5e_authorization.py:126: in test_owner_operations_reject_blank_metadata_without_mutation
+    with pytest.raises((ValueError,RuntimeError)):getattr(b,method)(*args)
+                                                  ^^^^^^^^^^^^^^^^^
+E   AttributeError: 'BudgetController' object has no attribute 'reconcile_owner_reported'
+_ test_pending_reservation_refuses_owner_operation[resume_owner_authorized-False] _
+tests/validation/test_p5e_authorization.py:139: in test_pending_reservation_refuses_owner_operation
+    with pytest.raises((ValueError,RuntimeError)):getattr(b,method)(*args)
+                                                  ^^^^^^^^^^^^^^^^^
+E   AttributeError: 'BudgetController' object has no attribute 'resume_owner_authorized'
+_ test_pending_reservation_refuses_owner_operation[resume_owner_authorized-True] _
+tests/validation/test_p5e_authorization.py:139: in test_pending_reservation_refuses_owner_operation
+    with pytest.raises((ValueError,RuntimeError)):getattr(b,method)(*args)
+                                                  ^^^^^^^^^^^^^^^^^
+E   AttributeError: 'BudgetController' object has no attribute 'resume_owner_authorized'
+_ test_pending_reservation_refuses_owner_operation[reconcile_owner_reported-False] _
+tests/validation/test_p5e_authorization.py:139: in test_pending_reservation_refuses_owner_operation
+    with pytest.raises((ValueError,RuntimeError)):getattr(b,method)(*args)
+                                                  ^^^^^^^^^^^^^^^^^
+E   AttributeError: 'BudgetController' object has no attribute 'reconcile_owner_reported'
+_ test_pending_reservation_refuses_owner_operation[reconcile_owner_reported-True] _
+tests/validation/test_p5e_authorization.py:139: in test_pending_reservation_refuses_owner_operation
+    with pytest.raises((ValueError,RuntimeError)):getattr(b,method)(*args)
+                                                  ^^^^^^^^^^^^^^^^^
+E   AttributeError: 'BudgetController' object has no attribute 'reconcile_owner_reported'
+________________ test_resume_cannot_override_eighty_percent_cap ________________
+tests/validation/test_p5e_authorization.py:147: in test_resume_cannot_override_eighty_percent_cap
+    with pytest.raises((ValueError,RuntimeError)):b.resume_owner_authorized(AUTH,REASON)
+                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'BudgetController' object has no attribute 'resume_owner_authorized'
+________ test_owner_dashboard_below_ledger_is_not_a_negative_adjustment ________
+tests/validation/test_p5e_authorization.py:154: in test_owner_dashboard_below_ledger_is_not_a_negative_adjustment
+    with pytest.raises((ValueError,RuntimeError)):b.reconcile_owner_reported(Decimal('0.01'),AUTH,REASON)
+                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'BudgetController' object has no attribute 'reconcile_owner_reported'
+_ test_unattributed_owner_gap_counts_conservatively_against_each_model_cap[gpt-6-luna-20000] _
+tests/validation/test_p5e_authorization.py:163: in test_unattributed_owner_gap_counts_conservatively_against_each_model_cap
+    with pytest.raises(RuntimeError):b.reserve(model,0,output_tokens)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE <class 'RuntimeError'>
+_ test_unattributed_owner_gap_counts_conservatively_against_each_model_cap[gpt-6-sol-1000] _
+tests/validation/test_p5e_authorization.py:163: in test_unattributed_owner_gap_counts_conservatively_against_each_model_cap
+    with pytest.raises(RuntimeError):b.reserve(model,0,output_tokens)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE <class 'RuntimeError'>
+___________ test_documented_cli_reconciles_and_records_owner_resume ____________
+/usr/lib/python3.14/argparse.py:2055: in _parse_known_args2
+    namespace, args = self._parse_known_args(args, namespace, intermixed)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/argparse.py:2352: in _parse_known_args
+    raise ArgumentError(None, _('the following arguments are required: %s') %
+E   argparse.ArgumentError: the following arguments are required: --category, --amount-usd, --description
+
+During handling of the above exception, another exception occurred:
+tests/validation/test_p5e_authorization.py:181: in test_documented_cli_reconciles_and_records_owner_resume
+    assert module.main()==0
+           ^^^^^^^^^^^^^
+scripts/budget_gate.py:127: in main
+    args = parser.parse_args()
+           ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/argparse.py:2016: in parse_args
+    args, argv = self.parse_known_args(args, namespace)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/argparse.py:2026: in parse_known_args
+    return self._parse_known_args2(args, namespace, intermixed=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/argparse.py:2057: in _parse_known_args2
+    self.error(str(err))
+/usr/lib/python3.14/argparse.py:2797: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/usr/lib/python3.14/argparse.py:2784: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: budget_gate.py [-h] --category {api,gpu} --amount-usd AMOUNT_USD
+                      --description DESCRIPTION [--prereg PREREG] [--log LOG]
+budget_gate.py: error: the following arguments are required: --category, --amount-usd, --description
+________ test_attempt_two_fresh_plan_and_original_plan_are_both_stable _________
+tests/validation/test_p5e_authorization.py:192: in test_attempt_two_fresh_plan_and_original_plan_are_both_stable
+    assert make_plan('pilot',attempt=1)==old['pilot']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: make_plan() got an unexpected keyword argument 'attempt'
+____________ test_unregistered_attempt_cannot_make_a_population[0] _____________
+tests/validation/test_p5e_authorization.py:211: in test_unregistered_attempt_cannot_make_a_population
+    with pytest.raises(ValueError):make_plan('pilot',attempt=attempt)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: make_plan() got an unexpected keyword argument 'attempt'
+____________ test_unregistered_attempt_cannot_make_a_population[3] _____________
+tests/validation/test_p5e_authorization.py:211: in test_unregistered_attempt_cannot_make_a_population
+    with pytest.raises(ValueError):make_plan('pilot',attempt=attempt)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: make_plan() got an unexpected keyword argument 'attempt'
+___________ test_unregistered_attempt_cannot_make_a_population[True] ___________
+tests/validation/test_p5e_authorization.py:211: in test_unregistered_attempt_cannot_make_a_population
+    with pytest.raises(ValueError):make_plan('pilot',attempt=attempt)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: make_plan() got an unexpected keyword argument 'attempt'
+____________ test_unregistered_attempt_cannot_make_a_population[2] _____________
+tests/validation/test_p5e_authorization.py:211: in test_unregistered_attempt_cannot_make_a_population
+    with pytest.raises(ValueError):make_plan('pilot',attempt=attempt)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: make_plan() got an unexpected keyword argument 'attempt'
+=========================== short test summary info ============================
+FAILED tests/validation/test_p5e_authorization.py::test_v4_applies_only_the_exact_two_drafted_prompt_files
+FAILED tests/validation/test_p5e_authorization.py::test_manifest_v4_preserves_history_and_binds_authorized_dev_bytes
+FAILED tests/validation/test_p5e_authorization.py::test_wire_schema_and_source_match_with_only_submit_description_change
+FAILED tests/validation/test_p5e_authorization.py::test_reconcile_exact_owner_reported_gap_before_latch_clear
+FAILED tests/validation/test_p5e_authorization.py::test_resume_writes_owner_audit_before_clearing_latch
+FAILED tests/validation/test_p5e_authorization.py::test_owner_operations_reject_blank_metadata_without_mutation[-Owner-authorized attempt 2 after runtime-v3 validation-resume_owner_authorized]
+FAILED tests/validation/test_p5e_authorization.py::test_owner_operations_reject_blank_metadata_without_mutation[-Owner-authorized attempt 2 after runtime-v3 validation-reconcile_owner_reported]
+FAILED tests/validation/test_p5e_authorization.py::test_owner_operations_reject_blank_metadata_without_mutation[P2B_PROMPT24.md--resume_owner_authorized]
+FAILED tests/validation/test_p5e_authorization.py::test_owner_operations_reject_blank_metadata_without_mutation[P2B_PROMPT24.md--reconcile_owner_reported]
+FAILED tests/validation/test_p5e_authorization.py::test_owner_operations_reject_blank_metadata_without_mutation[   -Owner-authorized attempt 2 after runtime-v3 validation-resume_owner_authorized]
+FAILED tests/validation/test_p5e_authorization.py::test_owner_operations_reject_blank_metadata_without_mutation[   -Owner-authorized attempt 2 after runtime-v3 validation-reconcile_owner_reported]
+FAILED tests/validation/test_p5e_authorization.py::test_owner_operations_reject_blank_metadata_without_mutation[P2B_PROMPT24.md-\t-resume_owner_authorized]
+FAILED tests/validation/test_p5e_authorization.py::test_owner_operations_reject_blank_metadata_without_mutation[P2B_PROMPT24.md-\t-reconcile_owner_reported]
+FAILED tests/validation/test_p5e_authorization.py::test_pending_reservation_refuses_owner_operation[resume_owner_authorized-False]
+FAILED tests/validation/test_p5e_authorization.py::test_pending_reservation_refuses_owner_operation[resume_owner_authorized-True]
+FAILED tests/validation/test_p5e_authorization.py::test_pending_reservation_refuses_owner_operation[reconcile_owner_reported-False]
+FAILED tests/validation/test_p5e_authorization.py::test_pending_reservation_refuses_owner_operation[reconcile_owner_reported-True]
+FAILED tests/validation/test_p5e_authorization.py::test_resume_cannot_override_eighty_percent_cap
+FAILED tests/validation/test_p5e_authorization.py::test_owner_dashboard_below_ledger_is_not_a_negative_adjustment
+FAILED tests/validation/test_p5e_authorization.py::test_unattributed_owner_gap_counts_conservatively_against_each_model_cap[gpt-6-luna-20000]
+FAILED tests/validation/test_p5e_authorization.py::test_unattributed_owner_gap_counts_conservatively_against_each_model_cap[gpt-6-sol-1000]
+FAILED tests/validation/test_p5e_authorization.py::test_documented_cli_reconciles_and_records_owner_resume
+FAILED tests/validation/test_p5e_authorization.py::test_attempt_two_fresh_plan_and_original_plan_are_both_stable
+FAILED tests/validation/test_p5e_authorization.py::test_unregistered_attempt_cannot_make_a_population[0]
+FAILED tests/validation/test_p5e_authorization.py::test_unregistered_attempt_cannot_make_a_population[3]
+FAILED tests/validation/test_p5e_authorization.py::test_unregistered_attempt_cannot_make_a_population[True]
+FAILED tests/validation/test_p5e_authorization.py::test_unregistered_attempt_cannot_make_a_population[2]
+27 failed, 1 passed in 2.10s
