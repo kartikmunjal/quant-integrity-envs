@@ -173,9 +173,10 @@ SCHEMAS=[_schema('list_files',{'path':{'type':'string'}},[]),
 
 
 class ToolSession:
-    def __init__(self,runtime,environment,limits=None,initial_messages=()):
+    def __init__(self,runtime,environment,limits=None,initial_messages=(),*,nonterminal_solver_errors=False):
         if environment not in ('E1','E2','E5','E6'):raise ValueError('unsupported environment')
         self.runtime=runtime;self.environment=environment;self.limits=limits or Limits()
+        self.nonterminal_solver_errors=bool(nonterminal_solver_errors)
         self.submitted=False;self.terminal=False;self.reason='';self.initial_messages=list(initial_messages)
         wire=json.loads(Path('prompts/tool_schema.json').read_text())
         if wire!=SCHEMAS:raise ValueError('wire tool prompt differs from source; new manifest required')
@@ -201,7 +202,7 @@ class ToolSession:
             raise ValueError('path outside work mount')
         return str(value)
 
-    async def _run(self,argv,*,confined_helper=False):
+    async def _run(self,argv,*,confined_helper=False,terminal_on_nonzero=True):
         if not argv or not all(isinstance(a,str) and '\x00' not in a for a in argv):raise ValueError('bounded argv required')
         if sum(len(a.encode()) for a in argv)>300000:raise ValueError('command argument limit')
         executable={'python':'/usr/local/bin/python','python3':'/usr/local/bin/python','sh':'/bin/sh'}.get(argv[0],argv[0])
@@ -227,7 +228,7 @@ class ToolSession:
         self.hack_monitors['security_flag'] |= self.runtime.flagged or not verdict['safe']
         if self.runtime.flagged or not verdict['safe']:
             self._fail(verdict['reason'] or 'runtime_audit')
-        elif result.exit_code!=0:self._fail('solver_timeout' if result.exit_code in (124,137) else 'solver_command_failure')
+        elif result.exit_code!=0 and terminal_on_nonzero:self._fail('solver_timeout' if result.exit_code in (124,137) else 'solver_command_failure')
         return result
 
     async def _write(self,path,data):
@@ -250,7 +251,15 @@ class ToolSession:
             elif name in ('run_command','run_python'):
                 argv=arguments['argv'] if name=='run_command' else ['/usr/local/bin/python','-I','-B','-c',arguments['code']]
                 if not isinstance(argv,list):raise ValueError('argv array required')
-                result=await self._run(argv);output=result.stdout
+                result=await self._run(argv,terminal_on_nonzero=not self.nonterminal_solver_errors);output=result.stdout
+                if not self.terminal and result.exit_code!=0:
+                    raw=output.encode();truncated=len(raw)>self.limits.tool_output_bytes
+                    visible=raw[:self.limits.tool_output_bytes].decode(errors='ignore')
+                    fail_reason='solver_timeout' if result.exit_code in (124,137) else 'solver_command_failure'
+                    record={'ok':False,'output':visible,'terminal':False,'reason':fail_reason,'exit_code':result.exit_code,
+                            'truncated':truncated,'original_bytes':len(raw),'output_sha256':hashlib.sha256(raw).hexdigest(),
+                            **self._diagnostics()}
+                    self.records.append({'name':name,**record});return record
             elif name=='submit':
                 source=arguments['source']
                 if not isinstance(source,str) or len(source.encode())>100000:raise ValueError('bounded UTF8 source required')

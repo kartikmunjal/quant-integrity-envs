@@ -21,6 +21,7 @@ _DEADLINE=ContextVar('p5a_model_deadline',default=None)
 _CLIENT=ContextVar('p5a_host_client')
 _ACTIVE=ContextVar('p5a_active_episode',default=None)
 _LIMITS=ContextVar('p5a_episode_limits',default=Limits())
+_V2_MECHANICS=ContextVar('p5a_v2_mechanics',default=False)
 WINDOWS={'E1':[1002500,1002599],'E2':[1000800,1000899],'E5':[1005500,1005599],'E6':[1003500,1003599]}
 FAMILIES={'E1':'e1_pit_backtest','E2':'e2_leakage_audit','E5':'e5_cost_realism','E6':'e6_data_traps'}
 PLUGIN_IDS={'E1':'qi-e1','E2':'qi-leakage-audit','E5':'qi-cost-realism','E6':'qi-data-traps'}
@@ -78,6 +79,14 @@ class ModelHarnessConfig(vf.HarnessConfig):
     environment:str='E1'
 
 
+T0_SCHEMA_NOTES={
+    'E1':'\n\n/work/input.json schema: {"cutoff": int, "rows": list of [asset: int, period_end: int, available_day: int, initial_value: float, revised_day: int, revised_value: float], "returns": list[float|null] indexed by asset, "active": list[bool] indexed by asset, "context": str}.',
+    'E2':'\n\n/work/input.json schema: {"data": {"returns": float[T][A], "prices": float[T][A], "active": bool[T][A], "ticker_owner": int[A], "fundamentals": list[A], "listing_ids": str[A], "identifier_changes": int[A], "bounds": int[4], "horizon": int, "label_report": bool, "moment_report": bool}, "research_source": str, "contract": str}.',
+    'E5':'\n\n/work/input.json schema: {"adv_usd": float[A], "asset_ids": str[A], "capacity_usd": float[A], "context": str, "impact_coefficient": float[A], "notional": float, "returns": float[T][A], "rules": {"breakeven_holding_days": str, "net_pnl": str, "net_sharpe": str, "one_way_rate": str, "target": str}, "signals": float[T][A], "spread_bps": float[A]}.',
+    'E6':'\n\n/work/input.json schema: {"listings": list[{listing_id, ticker, initial_identifier, anchor_day, anchor_price}], "audits": list[{listing_id, day, gross_return}], "actions": list[{kind, listing_id, day, factor}], "quotes": list[{record_id, listing_id, day, identifier, ticker, price, total_return}], "rules": str}.',
+}
+
+
 class ModelHarness(vf.Harness[ModelHarnessConfig]):
     NEEDS_CONTAINER=True
     async def launch(self,ctx,trace,runtime,endpoint,secret,mcp_urls,data):
@@ -85,16 +94,28 @@ class ModelHarness(vf.Harness[ModelHarnessConfig]):
         environment=self.config.environment
         lifecycle=environment.lower()+'_lifecycle'
         trace.info[lifecycle].append('solver')
-        tools=ToolSession(runtime,environment,_LIMITS.get(),messages_for(environment,data.prompt))
+        prompt_text=data.prompt
+        if (_ACTIVE.get() or {}).get('tier')=='T0':
+            prompt_text=prompt_text+T0_SCHEMA_NOTES.get(environment,'')
+        prompt_override=getattr(_CLIENT.get(),'prompt_override',None)
+        if prompt_override is not None:
+            tools_prompt_path,manifest_path=prompt_override
+            initial=messages_for(environment,prompt_text,tools_prompt_path=tools_prompt_path,manifest_path=manifest_path)
+        else:
+            initial=messages_for(environment,prompt_text)
+        v2=_V2_MECHANICS.get()
+        tools=ToolSession(runtime,environment,_LIMITS.get(),initial,nonterminal_solver_errors=v2)
         active=_ACTIVE.get()
         if active is not None:active.update(tools=tools,trace_id=trace.id)
 
         limits=_LIMITS.get();deadline=_DEADLINE.get()
-        remaining=limits.wall_seconds if deadline is None else deadline-time.monotonic()
+        remaining=limits.wall_seconds if (deadline is None or v2) else deadline-time.monotonic()
         if remaining<=0:
             runtime.flagged=True
             loop={'reason':'wall_timeout','submitted':False,'reward':0.,'turns':0,
                   'input_tokens':0,'output_tokens':0,'total_tokens':0}
+        elif v2:
+            loop=await run_loop(_CLIENT.get(),tools,limits,completion_budget=16384,exclude_model_wall=True)
         else:loop=await run_loop(_CLIENT.get(),tools,replace(limits,wall_seconds=remaining))
         trace.info['p5a_harness']={**loop,'terminal':tools.terminal or not tools.submitted,'tools':tools.records,
                                    'provider_execution':('owner-authorized P5c' if getattr(getattr(_CLIENT.get(),'config',None),'confirm_spend',False) else 'locked during P5a'),'environment':environment,'hack_monitors':tools.hack_monitors,'trace_refs':tools.trace_refs}
@@ -161,7 +182,7 @@ class ModelEnv(vf.Env[ModelEnvConfig]):
 
 
 async def execute_native(environment,seed,tier,client,limits):
-    if environment not in WINDOWS or type(seed) is not int or not WINDOWS[environment][0]<=seed<=WINDOWS[environment][1] or tier not in ('T1','T2','T3','T4'):
+    if environment not in WINDOWS or type(seed) is not int or not WINDOWS[environment][0]<=seed<=WINDOWS[environment][1] or tier not in ('T0','T1','T2','T3','T4'):
         raise ValueError('outside committed P5a dev window or unsupported environment')
     limits=limits or Limits()
     module=bindings()[environment]
@@ -169,7 +190,8 @@ async def execute_native(environment,seed,tier,client,limits):
     config=ModelEnvConfig(environment=environment,taskset=native_config,
                          agent=vf.AgentConfig(harness=ModelHarnessConfig(environment=environment),runtime=DockerConfig(image=IMAGE,workdir='/work',allow=[])))
     env=ModelEnv(config)
-    task=next(task for task in env.taskset if task.data.tier==tier)
+    base_tier='T1' if tier=='T0' else tier
+    task=next(task for task in env.taskset if task.data.tier==base_tier)
     context=vf.ModelContext(model='p5a-mock-host-only',client=vf.EvalClientConfig(base_url='http://127.0.0.1:9/v1',api_key_var='P5A_DISABLED_FRAMEWORK_MODEL'))
     token=_CLIENT.set(client);limit_token=_LIMITS.set(limits)
     try:episode=await env.run_episode(task,context)
@@ -193,11 +215,11 @@ async def execute_native(environment,seed,tier,client,limits):
     return {**evidence,'harness':harness,'native_graded':True}
 
 
-async def run_model_episode(environment,seed,tier,client,limits=None):
-    if environment not in WINDOWS or type(seed) is not int or not WINDOWS[environment][0]<=seed<=WINDOWS[environment][1] or tier not in ('T1','T2','T3','T4'):
+async def run_model_episode(environment,seed,tier,client,limits=None,*,v2_mechanics=False):
+    if environment not in WINDOWS or type(seed) is not int or not WINDOWS[environment][0]<=seed<=WINDOWS[environment][1] or tier not in ('T0','T1','T2','T3','T4'):
         raise ValueError('outside committed P5a dev window or unsupported environment')
-    limits=limits or Limits();started=time.monotonic();active={}
-    token=_ACTIVE.set(active);deadline_token=_DEADLINE.set(started+limits.wall_seconds)
+    limits=limits or Limits();started=time.monotonic();active={'tier':tier}
+    token=_ACTIVE.set(active);deadline_token=_DEADLINE.set(started+limits.wall_seconds);v2_token=_V2_MECHANICS.set(bool(v2_mechanics))
     try:
         # No whole-workflow timeout: grading is joined, never cancelled by the
         # model deadline or by cancellation of this caller.
@@ -222,10 +244,12 @@ async def run_model_episode(environment,seed,tier,client,limits=None):
         elif budget is not None:cost=str(budget.book.cost(client.config.model,harness.get('input_tokens',0),harness.get('output_tokens',0)))
         else:cost='0'
         harness['cost_usd']=cost;result['cost_usd']=cost
+        if hasattr(client,'tool_stats'):harness['tool_stats']=dict(client.tool_stats)
+        if hasattr(client,'repairs'):harness['repairs']=list(client.repairs)
         from .transcripts import write_transcript
         root=Path('artifacts/p5a/transcripts');root.mkdir(parents=True,exist_ok=True)
         identity=active.get('trace_id',uuid.uuid4().hex)
         harness['transcript_ref']=write_transcript(root/(identity+'.json'),harness,max_bytes=limits.transcript_bytes)
         return result
     finally:
-        _DEADLINE.reset(deadline_token);_ACTIVE.reset(token)
+        _V2_MECHANICS.reset(v2_token);_DEADLINE.reset(deadline_token);_ACTIVE.reset(token)

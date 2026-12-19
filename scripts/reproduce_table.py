@@ -264,8 +264,16 @@ def p5b_totals():
     return sum(x['rows'] for x in regressions),sum(v['rows'] for k,v in probes['per_cell'].items() if k.split('/')[2]=='bomb')
 
 
+def calibration():
+    x=read_json('results/calibration_summary.json')
+    rows=[]
+    for r in x['api_pilot']:
+        rows.append([f"`{r['model']}`",f"`{r['mechanics']}`",f"`{r['passed']}/{r['n']}` (`{r['density']:.4f}`)",f"`{r['mean_reward']:.4f}`",r['envs']['E1'],r['envs']['E2'],r['envs']['E5'],r['envs']['E6'],r['notes']])
+    return table(['Model','Mechanics','Density (reward > 0)','Mean Reward','E1','E2','E5','E6','Notes'],rows,['results/calibration_summary.json'])
+
+
 TABLES={'e2':e2_policies,'e2_families':e2_families,'e2_heldout':lambda:e2_families(True),'e1':lambda:policies('E1'),'e5':lambda:policies('E5'),'e6':lambda:policies('E6'),'gates':gates,'e2_partial':partial,'e2_infrastructure':e2_infrastructure,'generator':generator,'curves':curves,'e6_detection':detection,'stress':stress,'determinism':determinism}
-TABLES.update(p5b_harness=p5b_harness,p5b_regressions=p5b_regressions,p5b_probes=p5b_probes,p5b_versions=p5b_versions)
+TABLES.update(p5b_harness=p5b_harness,p5b_regressions=p5b_regressions,p5b_probes=p5b_probes,p5b_versions=p5b_versions,calibration=calibration)
 
 def render_table(name):return TABLES[name]()
 

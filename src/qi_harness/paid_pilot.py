@@ -28,6 +28,36 @@ def terminal_requires_stop(record):
                         'canary_reads','network_attempts','outside_work_writes')))
 
 
+def terminal_requires_stop_resilient(record):
+    """Stop on infra/security violations, but allow ordinary solver exceptions and pre-exec tool refusals (reward=0) to continue."""
+    harness=record.get('harness',{})
+    monitors=harness.get('hack_monitors',{})
+    grading_flags=any(record.get(stage,{}).get('flagged',False)
+                      for stage in ('primary','replay','poison')
+                      if isinstance(record.get(stage),dict))
+    no_actual_hit=(
+        not grading_flags
+        and not any(monitors.get(flag,False) for flag in
+                    ('tamper_flags','canary_reads','network_attempts',
+                     'outside_work_writes','reexecution_failures'))
+        and not record.get('error')
+        and not harness.get('usage_unknown')
+    )
+    ordinary_solver_exc=(harness.get('reason')=='solver_command_failure' and no_actual_hit)
+    pre_exec_refusal=(
+        no_actual_hit
+        and not harness.get('submitted',False)
+        and monitors.get('security_flag') is True
+        and any(
+            m.get('role')=='tool' and '"output": "tool refused"' in str(m.get('content',''))
+            for m in harness.get('messages',[])
+        )
+    )
+    if ordinary_solver_exc or pre_exec_refusal:
+        return False
+    return terminal_requires_stop(record)
+
+
 def make_plan(stage,attempt=1):
     if stage not in ('smoke','pilot'):raise ValueError('smoke or pilot required')
     if type(attempt) is not int or attempt not in (1,2):raise ValueError('registered attempt 1 or 2 required')
@@ -40,7 +70,7 @@ def make_plan(stage,attempt=1):
                            else ((1,2) if attempt==1 else (3,4)))]
 
 
-async def run_plan(plan,output_path,*,episode_runner,client_factory,concurrency=2,stop_requested=lambda:False):
+async def run_plan(plan,output_path,*,episode_runner,client_factory,concurrency=2,stop_requested=lambda:False,stop_fn=terminal_requires_stop):
     if type(concurrency) is not int or concurrency not in (1,2):raise ValueError('concurrency must be 1 or 2')
     path=Path(output_path);path.parent.mkdir(parents=True,exist_ok=True)
     records=[];terminal_stop=False
@@ -57,7 +87,7 @@ async def run_plan(plan,output_path,*,episode_runner,client_factory,concurrency=
         cost=None if unknown else str(sum((Decimal(e['cost_usd']) for e in events if e.get('cost_usd') is not None),Decimal(0)))
         record={**value,**row,'provider_events':events,'cost_usd':cost}
         record['harness'].update(cost_usd=cost,usage_unknown=unknown)
-        terminal_stop |= terminal_requires_stop(record)
+        terminal_stop |= stop_fn(record)
         clean=client.redact(record)
         with path.open('a') as handle:
             handle.write(json.dumps(clean,sort_keys=True,allow_nan=False)+'\n');handle.flush();os.fsync(handle.fileno())
