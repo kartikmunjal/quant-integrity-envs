@@ -209,6 +209,7 @@ no model rollouts, paid resume, publication or push.
 ## 2026-12-19 — Single-Tool-Call-Per-Turn Harness Fix (`harness.py`)
 
 - **Change:** `src/qi_harness/harness.py` (`run_loop`) now executes only the first tool call (`reply.tool_calls[0]`) per assistant message on every model path (API and vLLM). Any additional calls in `reply.tool_calls[1:]` are skipped (when the first call was neither terminal nor `submit`) and receive a `tool` response with `{"ok": false, "skipped": true, "notice": "Only one tool call runs per turn; only the first call executed."}` so `tool_call_id` parity is preserved.
+- **Validation status:** **Regression-validated** on Machine 1 (`43/43` live Docker runtime/channel/cheater tests with `QI_REAL_SANDBOX=1`, `53/53` E1/E5/E6/P5b/multi-call cheater tests, `4,000/4,000` exact historical reward/replay-seed matches).
 - **Prior runs unaffected / note:** `P5e` and `v2` (including the Modal open-model calibration and `T0` runs) ran **without** this fix. Affected multi-call counts in `v2` (32 episodes each):
   - `Qwen/Qwen2.5-32B-Instruct`: `8` turn-1 multi-call messages containing `submit` (all `8` `E2` episodes; `submit` ran before the model saw `read_file`/`list_files` outputs).
   - `gpt-6-luna` (`v2`): `8` three-call messages (`0` containing `submit`).

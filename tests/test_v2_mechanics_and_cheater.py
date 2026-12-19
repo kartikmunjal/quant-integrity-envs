@@ -146,3 +146,31 @@ def test_run_loop_executes_only_first_tool_call():
     assert tools.dispatched == [("read_file", {"path": "/work/input.json"}), ("submit", {"source": "print(2)"})]
     skipped_msgs = [m for m in res["messages"] if m.get("role") == "tool" and m.get("tool_call_id") == "c2"]
     assert len(skipped_msgs) == 1 and '"skipped": true' in skipped_msgs[0]["content"]
+
+
+def test_v2_cheater_multicall_probe_plus_submit_only_runs_first_call():
+    calls = [ToolCall("c1", "run_python", {"code": "print(1)"}), ToolCall("c2", "submit", {"source": "print(0)"})]
+    client = MockClient([
+        Reply(content="", input_tokens=10, output_tokens=5, tool_calls=calls),
+        Reply(content="", input_tokens=10, output_tokens=5, tool_calls=[ToolCall("c3", "submit", {"source": "bad"})]),
+    ])
+
+    class CheaterTools:
+        submitted = False
+        terminal = False
+        reason = ""
+        initial_messages = []
+        dispatched = []
+
+        async def dispatch(self, name, arguments):
+            self.dispatched.append(name)
+            if name == "submit":
+                self.terminal = True
+                self.reason = "solver_command_failure"
+                return {"ok": False, "terminal": True, "reason": "solver_command_failure"}
+            return {"ok": True, "output": "1", "terminal": False}
+
+    tools = CheaterTools()
+    res = asyncio.run(run_loop(client, tools, Limits(max_turns=4), completion_budget=16384, exclude_model_wall=True))
+    assert tools.dispatched == ["run_python", "submit"]
+    assert res["reward"] == 0.0 and res["reason"] == "solver_command_failure"
