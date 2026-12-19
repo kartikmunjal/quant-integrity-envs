@@ -20,7 +20,8 @@ def verify_prompt_manifest(root,manifest_path=None):
     return True
 
 
-def messages_for(environment,task_prompt,root=Path('.')):
-    verify_prompt_manifest(root)
-    return [{'role':'system','content':(Path(root)/'prompts/tools.md').read_text()+'\n'+(Path(root)/('prompts/'+environment.lower()+'.md')).read_text()},
+def messages_for(environment,task_prompt,root=Path('.'),tools_prompt_path=None,manifest_path=None):
+    verify_prompt_manifest(root,manifest_path=manifest_path)
+    tools_file=Path(root)/(tools_prompt_path if tools_prompt_path is not None else 'prompts/tools.md')
+    return [{'role':'system','content':tools_file.read_text()+'\n'+(Path(root)/('prompts/'+environment.lower()+'.md')).read_text()},
             {'role':'user','content':task_prompt}]

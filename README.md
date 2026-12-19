@@ -409,3 +409,21 @@ uv run eval @ configs/e5_scripted.toml --no-serve --no-rich --no-push
 ```
 
 The CLI examples use development configs and the scripted no-model harness, never a hosted service. Standard tests can exercise the checked boundary; do not rerun a consumed one-shot gate to reproduce a table. Read-only rendering is the intended route to these recorded results. See [validation milestones](docs/MILESTONES.md) and the [source-backed resume draft](docs/resume_bullets.md).
+
+## Calibration and mechanics
+
+No model-training results yet.
+
+<!-- table:calibration -->
+| Model | Mechanics | Density (reward > 0) | Mean Reward | E1 | E2 | E5 | E6 | Notes |
+|---|---|---|---|---|---|---|---|---|
+| `gpt-6-luna` | `P5e (v1)` | `14/32` (`0.4375`) | `0.3935` | 2/8 (0.25) | 2/8 (0.10) | 8/8 (1.00) | 2/8 (0.22) | Non-reasoning mode |
+| `gpt-6-luna` | `v2 (dev)` | `18/32` (`0.5625`) | `0.5469` | 7/8 (0.88) | 1/8 (0.06) | 8/8 (1.00) | 2/8 (0.25) | Non-reasoning mode |
+| `gpt-6-sol` | `P5e (v1)` | `12/32` (`0.3750`) | `0.3750` | 1/8 (0.12) | 0/8 (0.00) | 4/8 (0.50) | 7/8 (0.88) | Non-reasoning mode |
+| `gpt-6-sol` | `v2 (dev)` | `7/8` (`0.8750`) | `0.8750` | 7/8 (0.88) | n/a | n/a | n/a | Halted on E1/T4 (bash -lc /dev/tty) |
+
+Sources: [calibration_summary.json](results/calibration_summary.json).
+<!-- /table:calibration -->
+
+- **Open-model calibration (`v2` & dev-only `T0`, Modal `A100-80GB`):** `Qwen/Qwen3-8B` (`0/32`), `Qwen/Qwen3-14B` (`0/32`), and `Qwen/Qwen2.5-32B-Instruct` (`0/32`) on `v2`, as well as `Qwen/Qwen3-14B` (`0/32`) and `Qwen/Qwen3-8B` (`0/32`) at schema-annotated `T0` with `enable_thinking=False`, all failed the Step 3 `>= 0.10` density gate on `<= 14B`.
+- **Open-model failure taxonomy:** (1) solo blind `submit` calls without inspecting `/work/input.json` (`23/32` on `Qwen3-8B`, `20/32` on `Qwen3-14B`, `24/32` solo + `8/32` multi-call on `Qwen2.5-32B-Instruct`), triggering terminal `solver_command_failure` / `audit_violation` (`16–23/32`); (2) `Qwen3` `<think>` token burn hitting the `16,384` completion budget; and (3) code-in-JSON escaping/truncation (`30/84`–`40/99` unrecoverable `<tool_call>` parses). Open-model RL is stopped for this phase; see [open_model_calibration.md](reports/open_model_calibration.md) and [phase5_design_list.md](reports/phase5_design_list.md).

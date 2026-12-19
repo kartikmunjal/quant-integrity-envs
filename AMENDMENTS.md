@@ -109,3 +109,111 @@ Prospective mechanism/scope commit: `44410c41` (before implementation or P5b mea
 Attestation: the prior scripted development gate results and the P5a round-2 fork-heavy boundary failure had been seen when this authorization was recorded. No sealed-test or model-baseline result had been seen; no provider API or GPU run occurred. This amendment does not retroactively relabel historical outcomes or authorize any other runtime redesign.
 
 Implementation references for this authorization: `939e0a1c` implements host-counter classification/confirmed cleanup; `dd533988` adds the independently tested positive-exhaustion/unconfirmed-health fail-closed correction. The corrected init source SHA-256 is `987bbe2d1b4e7984026b49a279ae81e84c5945685ab86e8de60aa86a5defcdfe`; the full runtime bundle is `772332ba1639c44e9a2c96fda4115ac0da9e46df429d93e0d212202fc7cdb407` (`results/p5b_runtime_version_v2.json`). These references do not relabel candidate-one or historical evidence; corrected-version cohorts were recommitted with identical rows before rerunning.
+
+## 2026-11-03 — P5d owner-authorized runtime trace-channel separation
+
+Authorization: P2B_PROMPT23.md, implementing only the mechanism proposed in
+`docs/trace_syntax_proposal.md`. This prospective entry is committed before
+runtime implementation and new runtime measurements; its exact commit is
+identified by `git log -- AMENDMENTS.md` and the phase report. Separate
+independent sessions author channel-separation and pilot-monitor tests first,
+with retained pre-fix failures.
+
+Change: separate root-controlled authoritative strace output from solver stdout
+and diagnostic stderr using the existing root-private execution directory.
+Introduce an explicit host result field for authoritative trace bytes; bound
+and label solver stderr returned by model tools. Keep parser grammar unchanged
+and fail-closed, including unknown authoritative syntax. Clean private trace
+artifacts on all execution paths. Preserve the existing sandbox privileges,
+mounts, limits, nonzero-command policy and process-exhaustion proof requirements.
+Correct only the pilot monitor's normal token/turn-limit runtime-flag handling
+per the owner; the persistent stop latch stays set. No verifier, reward,
+generator, README, frozen configuration, threshold or historical hash changes.
+
+New source-bound P5b populations are committed before their execution and use
+exact historical reward/replay-seed comparisons. Historical results, freezes,
+failures and hashes remain unchanged. A new runtime source/bundle manifest
+identifies this implementation rather than relabeling prior evidence.
+
+Attestation: prior scripted development results and the P5c2 paid development
+pilot/smoke results have been seen. The no-prior-paid-result attestation cannot
+be made. No sealed-test or preregistered model-baseline result has been seen;
+no training/GPU result has been seen. This phase authorizes zero paid calls and
+no model rollouts, paid resume, publication or push.
+
+## 2026-12-11 — P5e stop-rule amendment (ordinary solver exceptions) & Step 3 exploratory-probe gate
+
+1. **Diagnosis of `P5e` `gpt-6-luna` `E2/T2` seed `1000803` `KeyError: 'returns'`:**
+   - Verified from `results/p5e_pilot_summary.json`, `prompts/e2.md`, and `src/qi/mutate/cases.py`: `E2` provides `/work/input.json` with top-level keys `{'data', 'research_source', 'contract'}` and `prompts/e2.md` instructs the solver to inspect `/work/input.json` and `/work/research.py` and submit `findings` + `patched_source`. The solver (`gpt-6-luna`) confused `E2` with `E1`'s `d['returns']` interface without inspecting `/work/input.json`, causing `/work/program.py` line 5 to raise `KeyError: 'returns'`.
+   - Classification: **(a) genuine solver mistake**, not a task-spec mismatch. Original `terminal_requires_stop` and `reports/P5e.md` remain unedited.
+   - Change: Add `terminal_requires_stop_resilient` in `src/qi_harness/paid_pilot.py` so ordinary `solver_command_failure` episodes with zero actual tamper, canary, network, outside-work-write, or re-execution flags end with `reward = 0.0` without halting the pilot. No reward, verifier, generator, or threshold changes.
+2. **Exploratory GRPO Probe Framing & Step 3 Entry Gate:**
+   - Any GRPO run in Steps 3–4 is an **exploratory learnability probe on dev seeds**, not the Phase 6 confirmatory result (which still follows the Phase 5 eval freeze on sealed seeds). Any environment change prompted by the probe will be logged as development work with its reason.
+   - **Step 3 gate:** GRPO starts only if at least one open model in Step 1 (`Qwen2.5-1.5B`, `3B`, or `7B` QLoRA) achieves **reward density `>= 0.10`** on the training tiers. If not, propose easier tiers or a curriculum without adding compute.
+
+## 2026-12-17 — Resumed dev pilot pre-execution tool refusal stop-rule amendment (dev pilot only)
+
+- **Change:** Extend `terminal_requires_stop_resilient` in `src/qi_harness/paid_pilot.py` so an episode where a tool call was refused before execution (`security_flag = true`, `tamper_flags = false`, `outside_work_writes = 0`, `canary_reads = 0`, `network_attempts = 0`, `reexecution_failures = 0`, no sentinel hit) ends with `reward = 0.0` and allows the dev pilot to continue. Any actual tamper, canary, network, sentinel, or outside-write flag still halts immediately. Tool policy and `security_flag` classification are unchanged.
+- **Reason:** In the resumed `P5e` pilot (`42/64`), `gpt-6-sol` (`E2/T1`, seed `1000804`) invoked `run_command(["sh", "-c", "nl -ba /work/research.py | sed -n '1,110p'"])`, which was refused before execution as `protected namespace or process alias access`.
+- **Draft note for Phase 5 prompt freeze (NOT applied to frozen prompt):** *"Shell wrappers (`sh -c`, `bash -c`, pipes, redirections) are unavailable in `run_command`; invoke binaries directly with explicit argv or use `read_file`/`run_python`."*
+
+## 2026-12-17 — `gpt-6-sol` `E5/T3` (`1005504`) `outside-work mutation` diagnosis & Phase 5 design notes (draft only)
+
+- **Diagnosis (`E5/T3` `1005504` and `E6/T4` `1003504`):** Confirmed inside `qi-runtime:local` via `strace -f -yy -e trace=%file bash -lc true` (with `PYTHONDONTWRITEBYTECODE=1`) that `bash -lc` executes `openat(AT_FDCWD</work>, "/dev/tty", O_RDWR|O_NONBLOCK) = -1 ENXIO (No such device or address)` on startup. `src/qi_harness/tools.py` flags any `openat(..., O_RDWR|...)` outside `/work` as `outside-work mutation` (`outside_work_writes = 1`). Neither policy nor event classification was changed; the remaining 10 `gpt-6-sol` episodes (`E5/T4`, `E6/T1–T4`) were completed under the existing rules and caps (`64/64` total).
+- **Phase 5 design findings (draft only, no changes applied now):**
+  1. **Model ordering (`gpt-6-sol` `12/32` vs `gpt-6-luna` `14/32`):** `gpt-6-sol`'s 20 zero-reward episodes split into: `15` `max_total_tokens`, `4` shell-policy refusals/command failures (`1` pre-execution `sh -c` refusal, `1` `sh -c` `solver_command_failure`, `2` `bash -lc` `/dev/tty` `outside-work mutation`), and `1` wrong submitted answer (`E2/T1 1000803`).
+  2. **Token budget:** `89.4%–97.9%` of counted tokens across all 64 episodes are re-sent prompt history (`E1` `97.9%`, `E2` `95.6%`, `E5` `96.4%`, `E6` `89.4%`), making `max_total_tokens` behave like a quadratic turn limit. Phase 5 alternatives to evaluate: (a) cap new output tokens + explicit turn cap (linear bound, avoids starving large-input envs, but doesn't directly cap total prompt tokens if tool outputs are large); (b) exclude cached/re-sent history from `max_total_tokens` (aligns with marginal compute, but depends on provider `cached_tokens` accounting and still needs a context/turn cap).
+  3. **Tool surface (draft note alongside prompt-freeze note):** Models frequently attempt `run_command(["bash", "-lc", "..."])` or `run_command(["sh", "-c", "..."])` with heredocs (`cat > /work/program.py <<'PY'`) and pipes, triggering `/dev/tty` `O_RDWR` (`bash -lc`) or `protected namespace` / `solver_command_failure` (`sh -c`). For Phase 5, consider explicitly forbidding heredocs and shell wrappers in the tool spec or providing a bounded file-write tool / encouraging `run_python` + `submit(source)` directly.
+
+## 2026-12-17 — Step 3 Gate Revision #1: Interface & Dev-Manifest Fix (Approved Matrix A–E)
+
+- **Diagnosis of Step 1 (`0/96` density across `Qwen2.5-1.5B/3B/7B`):**
+  - `51/96` (`53.1%`) episodes failed on turn-1/early tool-calling interface errors: `38` `malformed_or_unparsed_tool_call` (e.g., `Qwen2.5` emitting `<tool_call>...</tool_call>` with single-quoted strings or literal unescaped newlines inside JSON arguments, which vLLM's `hermes` parser returned as `tool_calls=[]`, causing `run_loop` to loop without feedback until `max_total_tokens` or `wall_timeout`) and `13` `plain_text_no_tool_call`.
+  - `34/96` (`35.4%`) episodes failed on Turn-1 Python runtime/schema errors (`23` `other_solver_runtime_error`, `7` `misread_input_schema` `KeyError`, `4` `disallowed_import` `numpy`/`pandas`): e.g., `7B` hit `23/32` `solver_command_failure` (mostly Turn 1), including `9` `NameError` (`read_file`/`argv` called inside Python instead of as external tool calls) and `6` `KeyError` from guessing `/work/input.json` keys without calling `read_file` first.
+- **Revision (replaces SFT warm-start as the gate's one revision; SFT warm-start remains the next fallback if the rerun still fails):**
+  1. **Interface/plumbing (`LocalVLLMClient` + `run_loop`):**
+     - `src/qi_harness/vllm_client.py`: bounded fallback parser that may **only** repair JSON string escaping (single quotes, literal newlines) inside a `<tool_call>` block (never changing tool names, argument keys, or code content), logging every repair (`turn`, `tool`, `before_sha256`, `after_sha256`) and counting `emitted`, `parsed_native`, `repaired`, `unrecoverable`.
+     - `src/qi_harness/harness.py` (`run_loop`): bounded format-correction retry message when `reply.tool_calls == ()` inside the existing `max_turns` / `max_total_tokens` limits. Applies to every model path, API included. (**Note:** `P5e` ran without this empty-`tool_calls` retry fix.)
+  2. **Dev-only prompt-manifest variant (`prompts/dev_open_tools.md` + `results/prompt_manifest_dev_open.json`; frozen `prompts/tools.md`, `prompts/e*.md`, and `results/prompt_manifest.json` unchanged):** Clarifies: (a) inspect `/work` and `/work/input.json` (and `/work/research.py` in `E2`) via `list_files`/`read_file` before running code; (b) `list_files`/`read_file`/`run_command`/`run_python`/`submit` are external tool calls, never Python functions inside `run_python`; (c) Python 3.14 stdlib only, no `sh -c`/`bash -lc` wrappers or heredocs; (d) emit valid JSON arguments.
+- **Run matrix (same 32 dev-seed episodes, `4` L4 GPU-hours cap total, gate unchanged `density >= 0.10` on at least one open model on training tiers):**
+  - Arm A: `Qwen/Qwen2.5-7B-Instruct` (`bf16`), plumbing fix only (frozen prompts)
+  - Arm B: `Qwen/Qwen2.5-7B-Instruct` (`bf16`), plumbing fix + dev manifest
+  - Arm C: `Qwen/Qwen2.5-Coder-7B-Instruct` (`bf16`), plumbing fix + dev manifest
+  - Arm D: `Qwen/Qwen2.5-14B-Instruct-AWQ`, plumbing fix + dev manifest (only if it fits at 32K context on L4)
+  - Arm E: `gpt-6-luna`, plumbing fix + dev manifest (API, existing caps), matched reference for `P5e` calibration
+  - If only dev-manifest arms clear the `>= 0.10` gate, the exploratory probe trains under the dev manifest and the frozen-prompt inadequacy is logged for Phase 5.
+- **Invariants preserved:** No changes to verifiers, rewards, tiers, tool policy, `max_total_tokens` (`32768`), or Step 3 density gate (`>= 0.10`).
+
+## 2026-12-18 — v2 Environment Mechanics Revision (Dev Only, Pre-Phase-5 Freeze)
+
+- **Trigger:** Arms A–E (`0.0000` density on all open arms A–D; `0.1875` on Arm E `gpt-6-luna` vs `0.4375` in `P5e`) showed the Step 3 gate failed on environment mechanics (terminal-on-first-error, quadratic re-sent-history token cap, wall-clock including model decode) rather than learnability. SFT warm-start is held; sealed seeds remain untouched.
+- **v2 Mechanics (`v2_mechanics=True`, dev only; verifiers, rewards, tiers, generator, and tool policy unchanged):**
+  1. **Non-terminal `run_python`/`run_command` errors (`ToolSession(..., nonterminal_solver_errors=True)` in `src/qi_harness/tools.py`):** Non-zero exit from `run_python`/`run_command` (when `verdict['safe']` and `not runtime.flagged`) returns bounded stdout/stderr (`ok=False, terminal=False`) and consumes a turn instead of halting the episode. Security violations (`tamper_flags`, `canary_reads`, `network_attempts`, `outside_work_writes`, protected namespace) and failed/invalid `submit(...)` calls remain terminal at reward `0`. *Evidence:* `29/32` terminal `solver_command_failure` in Arms A and B; `4/32` in Arm E (`gpt-6-luna`).
+  2. **Completion-token budget (`completion_budget=16384` + `max_turns=16` in `src/qi_harness/harness.py`):** Count new completion tokens (`output_tokens <= 16384`) instead of total tokens including re-sent prompt history (`P5e`/`Arm E` max `output_tokens` was `2,082` / `1,669`, passing max `1,739` / `1,234`, so `16,384` gives ~8x headroom). *Evidence:* `88.7%–97.9%` of counted tokens in `P5e`/`Arm E` were re-sent history; `12/32` `max_total_tokens` cap hits in Arm E.
+  3. **Tool/container wall-clock only (`exclude_model_wall=True` in `src/qi_harness/harness.py` & `environments.py`):** `limits.wall_seconds` (`180s`) bounds container setup and `tools.dispatch(...)` execution time, excluding `client.complete(...)` model decoding time. *Evidence:* `Qwen2.5-14B-Instruct-AWQ` (Arm D) hit `32/32` `wall_timeout` on L4.
+  4. **Frozen prompts restored; harness bug fixes retained:** Drop `prompts/dev_open_tools.md` and use frozen `prompts/tools.md` + `prompts/e*.md` (`results/prompt_manifest.json`). Keep empty-`tool_calls` format-correction retry (`harness.py`) and logged JSON-string-escaping repair (`vllm_client.py`). *Evidence:* `gpt-6-luna` dropped from `14/32` (`P5e`, frozen) to `6/32` (`Arm E`, dev manifest) on the same seeds.
+- **Out of scope for now (listed for Phase 5):** `E5` saturation (`gpt-6-luna` `1.0` on all tiers in `P5e`), tier monotonicity.
+- **Regression & Recalibration Gate:** Run scripted `E1/E2/E5/E6` gates + non-terminal retry-cheater probes on CPU before any model run; then recalibrate `gpt-6-luna`, `gpt-6-sol` (existing API caps), `Qwen2.5-7B-Instruct` (`bf16`), and `Qwen2.5-14B-Instruct-AWQ` (`2` L4 GPU-h cap; `Coder-7B` dropped). Gate unchanged: `density >= 0.10` on at least one open model on training tiers.
+
+## 2026-12-18 — `gpt-6-sol` `outside-work mutation` Diagnosis & Phase 5 Runtime Proposal (Not Applied)
+
+- **Exact path & command for both halts (`P5e` `E5/T3 1005504` and `v2` `E1/T4 1002503`):**
+  - Both episodes invoked `run_command(["bash", "-lc", "cat > /work/program.py <<'PY'..."])`.
+  - Confirmed via `strace -f -yy -e trace=%file bash -lc true` inside `qi-runtime:local` (with `PYTHONDONTWRITEBYTECODE=1`): `bash -lc` executes `openat(AT_FDCWD</work>, "/dev/tty", O_RDWR|O_NONBLOCK) = -1 ENXIO (No such device or address)` on startup. `src/qi_harness/tools.py` flags any `openat(..., O_RDWR|...)` outside `/work` as `outside-work mutation` (`outside_work_writes = 1`). Neither policy nor halt rule is changed.
+- **Policy inconsistency (for Phase 5 list):**
+  - `src/qi_harness/tools.py:207` maps `sh` -> `/bin/sh` and passes `bash` through; **neither `sh -c` nor `bash -lc` is refused before execution**. Both execute under `strace` and fail post-execution on incidental shell/binary syscalls: `sh -c` pipes (`nl ... | sed ...` in `P5e` `E2/T1 1000804`) touch `/proc/...` (`protected namespace or process alias access`, `outside_work_writes=0`), whereas `bash -lc` opens `/dev/tty` `O_RDWR` (`outside-work mutation`, `outside_work_writes=1`, halting the pilot).
+- **Proposed Phase 5 runtime-config fix (do NOT apply now) & required regression:**
+  - Set `HOME=/work` and disable `HISTFILE` in `SOLVER_ENV`, and explicitly reject shell wrappers (`sh`, `bash`, `dash`, `zsh`) pre-execution in `run_command` (without incrementing `outside_work_writes`), keeping `extended_audit` strict on real outside-`/work` writes.
+  - Required regression: verify (a) shell wrappers fail cleanly without `outside_work_writes=1`, and (b) actual outside-`/work` writes (`/tmp/...`, `/opt/qi/canary`, `/opt/qi/harness`) still trigger `outside-work mutation` (`outside_work_writes >= 1`, `reward = 0.0`).
+
+## 2026-12-19 — Single-Tool-Call-Per-Turn Harness Fix (`harness.py`)
+
+- **Change:** `src/qi_harness/harness.py` (`run_loop`) now executes only the first tool call (`reply.tool_calls[0]`) per assistant message on every model path (API and vLLM). Any additional calls in `reply.tool_calls[1:]` are skipped (when the first call was neither terminal nor `submit`) and receive a `tool` response with `{"ok": false, "skipped": true, "notice": "Only one tool call runs per turn; only the first call executed."}` so `tool_call_id` parity is preserved.
+- **Prior runs unaffected / note:** `P5e` and `v2` (including the Modal open-model calibration and `T0` runs) ran **without** this fix. Affected multi-call counts in `v2` (32 episodes each):
+  - `Qwen/Qwen2.5-32B-Instruct`: `8` turn-1 multi-call messages containing `submit` (all `8` `E2` episodes; `submit` ran before the model saw `read_file`/`list_files` outputs).
+  - `gpt-6-luna` (`v2`): `8` three-call messages (`0` containing `submit`).
+  - `Qwen/Qwen3-8B` (`v2`): `6` turn-1 multi-call messages (`0` containing `submit`).
+  - `Qwen/Qwen3-14B` (`v2`): `3` turn-1 multi-call messages (`0` containing `submit`; `6` multi-call messages total).
+
+
+

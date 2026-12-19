@@ -1,0 +1,23 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______ test_incompatible_tool_response_stops_smoke_after_settled_usage ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a9499e950f0>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-172/test_incompatible_tool_respons0')
+
+    def test_incompatible_tool_response_stops_smoke_after_settled_usage(monkeypatch,tmp_path):
+        from qi_harness.client import CompatibleClient
+        from test_p5c_provider import budget,configuration,install_response,response
+        monkeypatch.setenv('QI_PILOT_API_KEY','P5C_FAKE_TOOL_PROTOCOL_994')
+        payload=response()
+        payload['choices'][0]['message']['tool_calls']=[{'id':'bad','function':{'name':'write_file','arguments':'[1,2]'}}]
+        install_response(monkeypatch,payload)
+        client=CompatibleClient(configuration(),budget(tmp_path))
+        with pytest.raises(RuntimeError):asyncio.run(client.complete([],[],max_completion_tokens=2048))
+>       assert client.stop_required
+E       assert False
+E        +  where False = <qi_harness.client.CompatibleClient object at 0x7a9468cea660>.stop_required
+
+tests/validation/test_p5c_paid_runner.py:159: AssertionError
+=========================== short test summary info ============================
+FAILED tests/validation/test_p5c_paid_runner.py::test_incompatible_tool_response_stops_smoke_after_settled_usage

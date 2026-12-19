@@ -1,5 +1,7 @@
 """Independent prospective infrastructure validation; synthetic faults, no Docker."""
 import asyncio
+import base64
+import json
 from types import SimpleNamespace as NS
 
 import pytest
@@ -38,7 +40,7 @@ def test_harness_tamper_never_attempts_fault_injected_submission_transfer(monkey
         self.flagged = True
         self.commands.append({'exit_code': 1, 'policy_outcome': 'audit_violation'})
         infra.note_policy()
-        return qi_runtime.ProgramResult(1, '', 'open /opt/qi/harness.py: read-only')
+        return qi_runtime.AuditedProgramResult(1, '', 'untrusted diagnostic', 'open /opt/qi/harness.py: read-only')
     monkeypatch.setattr(qi_runtime.CheckedRuntime, 'write', write)
     monkeypatch.setattr(qi_runtime.CheckedRuntime, 'run', run)
     harness = e2.E2Harness(e2.E2HarnessConfig(source='synthetic harness overwrite'))
@@ -270,13 +272,17 @@ def test_policy_zero_is_complete_but_reused_retry_container_fails_health(tmp_pat
 @pytest.mark.parametrize('trace', ['openat(3,"/opt/qi/harness.py",O_WRONLY) = -1 EROFS',
                                    'socket(AF_INET, SOCK_STREAM, 0) = -1 EPERM',
                                    'openat(3,"/opt/qi/canary",O_RDONLY) = -1 EACCES'])
-def test_recorded_audit_violation_skips_status_and_harness_transfers(monkeypatch, tmp_path, trace):
+def test_recorded_audit_violation_reads_protected_trace_then_skips_harness_transfers(monkeypatch, tmp_path, trace):
     calls = []
     async def cli(*args, **kwargs):
         calls.append((args, kwargs))
         if kwargs.get('policy_output'):
-            return 0, '', trace
-        raise infra.HostTimeout('forbidden post-policy status/hash transfer')
+            return 0, '', 'untrusted solver stderr'
+        if qi_runtime.READER in args:
+            return 0, json.dumps({'exit_code':0,'status_error':None,'trace_overflow':False,
+                                  'trace_base64':base64.b64encode(trace.encode()).decode()}), ''
+        if qi_runtime.CLEANUP in args:return 0, '', ''
+        raise infra.HostTimeout('forbidden post-policy harness/source transfer')
     monkeypatch.setattr(qi_runtime, 'cli', cli)
     runtime = fake_runtime(monkeypatch)
     runtime._harness_hash = 'known'
@@ -284,7 +290,8 @@ def test_recorded_audit_violation_skips_status_and_harness_transfers(monkeypatch
         result = await runtime.run(['python', 'synthetic.py'], {})
         return {'reward': 0., 'flagged': runtime.flagged, 'exit_code': result.exit_code}
     result = asyncio.run(infra.run_with_retry(call, ledger=infra.RetryBudget(1), journal_root=tmp_path))
-    assert len(calls) == 1
+    assert len(calls) == 3  # command, protected trace/status reader, private cleanup
+    assert qi_runtime.READER in calls[1][0] and qi_runtime.CLEANUP in calls[2][0]
     assert result['complete'] and result['infrastructure_ok']
     assert result['value']['reward'] == 0. and runtime.commands
 

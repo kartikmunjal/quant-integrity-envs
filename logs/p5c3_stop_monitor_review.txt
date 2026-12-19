@@ -1,0 +1,8 @@
+Independent review by /root/stop_monitor_tests; offline synthetic execution only.
+Production SHA256: ad3b17f35fb81dccd92c83a1a5b4cc643ecc06bb2048fe156ca3e4655841c688
+Command: uv run pytest -o addopts='' -q tests/validation/test_p5c3_stop_monitor.py tests/validation/test_p5c_paid_runner.py
+
+............................................                             [100%]
+44 passed in 1.85s
+
+Review findings: no blocking issue found in the implemented episode-boundary stop monitor. Unexpected/missing terminal reasons and recorded flags latch before subsequent batch dispatch; already-running batch peers finish and persist. Strict flags override allowed token/turn reasons intentionally. CLI stored/printed stopped status includes internal terminal stop. This review does not certify cancellation of already-running episodes or new provider dispatches inside such peers. No paid call, credential lookup or Docker execution.

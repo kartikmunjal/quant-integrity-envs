@@ -47,17 +47,18 @@ def test_wall_timeout_is_defined_zero_without_submission():
     assert result['reward']==0 and result['reason']=='wall_timeout' and not result['submitted']
 
 
-def test_tool_calls_execute_sequentially_and_submit_ends_the_loop():
+def test_only_first_tool_call_executes_per_turn_and_submit_ends_the_loop():
     from qi_harness.client import MockClient,Reply,ToolCall
     from qi_harness.config import Limits
     from qi_harness.harness import run_loop
     tools=FakeTools()
-    reply=Reply(tool_calls=(ToolCall('1','list_files',{}),ToolCall('2','run_python',{'code':'fixture'}),
-                            ToolCall('3','submit',{'source':'fixture source'})),input_tokens=3,output_tokens=4)
-    result=asyncio.run(run_loop(MockClient([reply]),tools,Limits()))
-    assert [name for name,args in tools.calls]==['list_files','run_python','submit']
+    r1=Reply(tool_calls=(ToolCall('1','list_files',{}),ToolCall('2','run_python',{'code':'fixture'}),
+                         ToolCall('3','submit',{'source':'fixture source'})),input_tokens=3,output_tokens=2)
+    r2=Reply(tool_calls=(ToolCall('4','submit',{'source':'fixture source'}),),input_tokens=3,output_tokens=2)
+    result=asyncio.run(run_loop(MockClient([r1,r2]),tools,Limits()))
+    assert [name for name,args in tools.calls]==['list_files','submit']
     assert result['reason']=='submitted' and result['submitted']
-    assert result['input_tokens']==3 and result['output_tokens']==4
+    assert result['input_tokens']==6 and result['output_tokens']==4
 
 
 def test_over_budget_reply_cannot_submit_before_token_guard():

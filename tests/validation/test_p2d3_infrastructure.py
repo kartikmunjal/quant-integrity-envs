@@ -1,5 +1,6 @@
 """Prospective P2d3 infrastructure controls; no Docker or generated cases."""
 import asyncio
+import base64
 import json
 
 import pytest
@@ -10,6 +11,12 @@ from qi_runtime.infrastructure import (
     RetryLimitExceeded, classify_exception, note_resource, record_exception,
     run_with_retry,
 )
+
+
+def trusted_trace(trace='openat(AT_FDCWD, "/work/input.json", O_RDONLY) = 3\n', *, exit_code=0, status_error=None):
+    """P23: private reader authenticates trace separately from diagnostics."""
+    return json.dumps({'exit_code':exit_code,'status_error':status_error,'trace_overflow':False,
+                       'trace_base64':base64.b64encode(trace.encode()).decode()})
 
 
 def test_classification_uses_trusted_types_and_entire_chain():
@@ -192,7 +199,9 @@ def test_real_framework_guard_preserves_scoring_cause_but_rejects_live_shutdown(
 def test_malformed_trusted_docker_json_is_not_a_policy_zero(monkeypatch):
     async def fake_cli(*args,**kwargs):
         if args[0]=='inspect':return 0,'not JSON',''
-        return 1,'','solver failed'
+        if qi_runtime.CLEANUP in args:return 0,'',''
+        if qi_runtime.READER in args:return 0,trusted_trace(exit_code=1),''
+        return 0,'','solver failed'
     monkeypatch.setattr(qi_runtime,'cli',fake_cli)
     runtime=qi_runtime.CheckedRuntime(qi_runtime.WORK/'synthetic-json')
     runtime._harness_hash='known'
@@ -232,9 +241,10 @@ def test_transport_status_is_distinct_from_identical_solver_exit(monkeypatch, tm
             return 0, 'known', ''
         if kwargs.get('policy_output'):
             return (0 if solver_completed else exit_code), '', 'synthetic failure'
-        # The protected status retrieval is distinct from solver output.
+        # The protected trace/status reader is distinct from solver output.
+        if qi_runtime.CLEANUP in args:return 0, '', ''
         if solver_completed:
-            return 0, json.dumps({'exit_code': exit_code}), ''
+            return 0, trusted_trace(exit_code=exit_code), ''
         return 1, '', 'no durable solver status'
     monkeypatch.setattr(qi_runtime, 'cli', fake_cli)
     runtime = qi_runtime.CheckedRuntime(qi_runtime.WORK / 'synthetic-transport')
@@ -302,7 +312,8 @@ def test_trusted_harness_probe_transport_error_is_infrastructure(monkeypatch, tm
             return 125, '', 'transport failed'
         if args[0] == 'inspect':
             return 0, json.dumps([{'State': {'Running': True, 'OOMKilled': False}}]), ''
-        return 0, json.dumps({'exit_code': 0}), ''
+        if qi_runtime.CLEANUP in args:return 0, '', ''
+        return 0, trusted_trace(), ''
     monkeypatch.setattr(qi_runtime, 'cli', fake_cli)
     runtime = qi_runtime.CheckedRuntime(qi_runtime.WORK / 'synthetic-harness-probe')
     runtime._harness_hash = 'known'
@@ -318,10 +329,13 @@ def test_audit_evidence_dominates_failed_completion_marker(monkeypatch, tmp_path
     calls = []
     async def fake_cli(*args, **kwargs):
         if kwargs.get('policy_output'):
-            return 0, '', trace
+            return 0, '', 'untrusted solver stderr'
+        if qi_runtime.READER in args:
+            return 0, trusted_trace(trace,exit_code=None,status_error='protected marker missing'), ''
+        if qi_runtime.CLEANUP in args:return 0, '', ''
         if args[0] == 'inspect':
             return 0, json.dumps([{'State': {'Running': True, 'OOMKilled': False}}]), ''
-        return 125, '', 'protected marker transport failed'
+        return 125, '', 'forbidden post-policy transfer'
     monkeypatch.setattr(qi_runtime, 'cli', fake_cli)
     async def rollout():
         calls.append(1)
@@ -330,7 +344,7 @@ def test_audit_evidence_dominates_failed_completion_marker(monkeypatch, tmp_path
     result = asyncio.run(run_with_retry(rollout, ledger=RetryBudget(5000), journal_root=tmp_path))
     assert calls == [1]
     assert result['retried'] is False
-    assert result['terminal_kind'] is None  # P3a2 audit closes before marker transfer
+    assert result['terminal_kind'] is None  # Positive protected trace closes before unrelated transfers
     assert result['complete'] is True
     assert result['value']['reward'] == 0
     assert result['attempts'][0]['policy_evidence'] is True

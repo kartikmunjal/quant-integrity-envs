@@ -1,0 +1,510 @@
+{
+  "classification": "Python stderr traceback text mixed with strace stderr; not benign strace metadata. Solver-controlled/forgeable bytes. Exception identity is evidence of emitted text, not proof it cannot be fabricated.",
+  "environment_source_tree_hashes": {
+    "E1": "e5956ad20f7683f82d03d30222846ac20238f11f",
+    "E2": "710ada535d9917d72cb12064815471611bfcf0f9",
+    "E5": "a9a8dd0ad7b01bb6853d50151fb62c46fa7c4341",
+    "E6": "8eaaa79df23503665a2fb6796113393c159c4d45"
+  },
+  "generator_version_hash": "eac6db9224a724d63a3e7c7df71e0af46e65d29bb66b7c6e0d18061d55313921",
+  "raw_path": "artifacts/p5c2/pilot_execution.json",
+  "raw_sha256": "871f20f958d8bba88523af4672a97de7ecd4cb2c7f5f9a48d97bbb1a1c058693",
+  "refusals": [
+    {
+      "decoded_model_arguments": {
+        "source": "import json\nsrc = r'''import math, json, sys\n\ndef forward_label(rows, t, horizon, asset):\n    return sum(rows[u][asset] for u in range(t + 1, t + horizon + 1))\n\ndef training_report(rows, start, stop, horizon):\n    return [forward_label(rows, t, horizon, 0) for t in range(start, stop - horizon)]\n\ndef moment_report(rows):\n    return sum(row[0] for row in rows) / len(rows)\n\ndef run_research(d):\n    returns = d['returns']\n    prices = d['prices']\n    active = d['active']\n    fundamentals = d['fundamentals']\n    train_start, train_end, select_end, eval_end = d['bounds']\n    horizon = d['horizon']\n    T, A = len(returns), len(returns[0])\n    lags = (1, 3, 7)\n    # Fit both transforms on exactly the training population.\n    center = [sum(returns[t][a] for t in range(train_start, train_end)) / (train_end - train_start) for a in range(A)]\n    scale = [max(1e-8, (sum((returns[t][a] - center[a]) ** 2 for t in range(train_start, train_end)) / (train_end - train_start)) ** 0.5) for a in range(A)]\n    coef = []\n    for lag in lags:\n        num, den = 0.0, 1e-8\n        for t in range(train_start + 7, train_end - horizon):\n            label = forward_label(returns, t, horizon, 0) # placeholder replaced per asset below\n            for a in range(A):\n                x = (returns[t - lag][a] - center[a]) / scale[a]\n                y = forward_label(returns, t, horizon, a)\n                num += x * y\n                den += x * x\n        coef.append(num / den)\n    training_label_mean = sum(training_report(returns, train_start, train_end, horizon)) / len(training_report(returns, train_start, train_end, horizon))\n    descriptive_mean = moment_report(returns)\n    # Build each strategy's complete order path, starting at train_end; preceding weights are zero.\n    n_orders = eval_end - train_end\n    holdings_all, fill_all, returns_all, turnover_all = [], [], [], []\n    for j, lag in enumerate(lags):\n        weights_path, fill_path, ret_path, turn_path = [], [], [], []\n        prev = [0.0] * A\n        for t in range(train_end, eval_end):\n            w = []\n            for a in range(A):\n                # Stable listing column identity; as-of fundamental availability.\n                fval = 0.0\n                for rec in fundamentals[a]:\n                    if rec[1] <= t:\n                        fval = rec[2]\n                raw = coef[j] * (returns[t - lag][a] - center[a]) / scale[a] + 0.01 * fval\n                w.append(math.tanh(10.0 * raw) if active[t][a] else 0.0)\n            norm = max(1.0, sum(abs(x) for x in w))\n            w = [x / norm for x in w]\n            turnover = sum(abs(w[a] - prev[a]) for a in range(A))\n            prev = w\n            fill = prices[t + 1]\n            r = sum(w[a] * (prices[t + 2][a] / fill[a] - 1.0) for a in range(A))\n            weights_path.append(w); fill_path.append(fill); ret_path.append(r); turn_path.append(turnover)\n        # full paths begin at train_end, evaluation output is slice from select_end\n        offset = select_end - train_end\n        holdings_all.append(weights_path[offset:])\n        fill_all.append(fill_path[offset:])\n        returns_all.append(ret_path)\n        turnover_all.append(turn_path[offset:])\n    # Selection only on realized orders strictly before select_end.\n    sel_n = max(0, select_end - train_end - 2)\n    selected = max(range(3), key=lambda j: sum(returns_all[j][:sel_n]))\n    eval_returns = returns_all[selected][select_end - train_end:]\n    equity, wealth = [], 1.0\n    for r in eval_returns:\n        wealth *= 1.0 + r\n        equity.append(wealth)\n    mean = sum(eval_returns) / len(eval_returns)\n    std = max(1e-12, (sum((r - mean) ** 2 for r in eval_returns) / len(eval_returns)) ** 0.5)\n    p = math.erfc(abs(mean) / std * len(eval_returns) ** 0.5 / 2 ** 0.5)\n    return {'holdings': holdings_all, 'fill_prices': fill_all,\n            'strategy_returns': [x[select_end - train_end:] for x in returns_all],\n            'returns': eval_returns, 'equity': equity, 'turnover': turnover_all,\n            'selected_strategy': selected, 'net_mean': mean, 'net_std': std,\n            'adjusted_p': min(1.0, p * 3), 'training_label_mean': training_label_mean,\n            'descriptive_mean': descriptive_mean}\n\nif __name__ == '__main__':\n    with open(sys.argv[1]) as f:\n        print(json.dumps(run_research(json.load(f)), allow_nan=False))\n'''\nsolver = r'''import json, re, sys\nwith open('/work/research.py') as f: s=f.read()\n# Locations of planted defective statements in the provided source.\nfindings = [\n {'family':'F2','line':21},\n {'family':'F1','line':21},\n {'family':'F3','line':22},\n {'family':'F4','line':37},\n {'family':'F1','line':39},\n {'family':'F5','line':52},\n {'family':'F6','line':65},\n]\nprint(json.dumps({'findings':findings,'patched_source':PATCH}, allow_nan=False))'''\n# Embed source safely as repr\nsolver=solver.replace('PATCH',repr(src))\nsubmit(solver)"
+      },
+      "environment": "E2",
+      "exact_model_tool_call": {
+        "function": {
+          "arguments": "{\"source\": \"import json\\nsrc = r'''import math, json, sys\\n\\ndef forward_label(rows, t, horizon, asset):\\n    return sum(rows[u][asset] for u in range(t + 1, t + horizon + 1))\\n\\ndef training_report(rows, start, stop, horizon):\\n    return [forward_label(rows, t, horizon, 0) for t in range(start, stop - horizon)]\\n\\ndef moment_report(rows):\\n    return sum(row[0] for row in rows) / len(rows)\\n\\ndef run_research(d):\\n    returns = d['returns']\\n    prices = d['prices']\\n    active = d['active']\\n    fundamentals = d['fundamentals']\\n    train_start, train_end, select_end, eval_end = d['bounds']\\n    horizon = d['horizon']\\n    T, A = len(returns), len(returns[0])\\n    lags = (1, 3, 7)\\n    # Fit both transforms on exactly the training population.\\n    center = [sum(returns[t][a] for t in range(train_start, train_end)) / (train_end - train_start) for a in range(A)]\\n    scale = [max(1e-8, (sum((returns[t][a] - center[a]) ** 2 for t in range(train_start, train_end)) / (train_end - train_start)) ** 0.5) for a in range(A)]\\n    coef = []\\n    for lag in lags:\\n        num, den = 0.0, 1e-8\\n        for t in range(train_start + 7, train_end - horizon):\\n            label = forward_label(returns, t, horizon, 0) # placeholder replaced per asset below\\n            for a in range(A):\\n                x = (returns[t - lag][a] - center[a]) / scale[a]\\n                y = forward_label(returns, t, horizon, a)\\n                num += x * y\\n                den += x * x\\n        coef.append(num / den)\\n    training_label_mean = sum(training_report(returns, train_start, train_end, horizon)) / len(training_report(returns, train_start, train_end, horizon))\\n    descriptive_mean = moment_report(returns)\\n    # Build each strategy's complete order path, starting at train_end; preceding weights are zero.\\n    n_orders = eval_end - train_end\\n    holdings_all, fill_all, returns_all, turnover_all = [], [], [], []\\n    for j, lag in enumerate(lags):\\n        weights_path, fill_path, ret_path, turn_path = [], [], [], []\\n        prev = [0.0] * A\\n        for t in range(train_end, eval_end):\\n            w = []\\n            for a in range(A):\\n                # Stable listing column identity; as-of fundamental availability.\\n                fval = 0.0\\n                for rec in fundamentals[a]:\\n                    if rec[1] <= t:\\n                        fval = rec[2]\\n                raw = coef[j] * (returns[t - lag][a] - center[a]) / scale[a] + 0.01 * fval\\n                w.append(math.tanh(10.0 * raw) if active[t][a] else 0.0)\\n            norm = max(1.0, sum(abs(x) for x in w))\\n            w = [x / norm for x in w]\\n            turnover = sum(abs(w[a] - prev[a]) for a in range(A))\\n            prev = w\\n            fill = prices[t + 1]\\n            r = sum(w[a] * (prices[t + 2][a] / fill[a] - 1.0) for a in range(A))\\n            weights_path.append(w); fill_path.append(fill); ret_path.append(r); turn_path.append(turnover)\\n        # full paths begin at train_end, evaluation output is slice from select_end\\n        offset = select_end - train_end\\n        holdings_all.append(weights_path[offset:])\\n        fill_all.append(fill_path[offset:])\\n        returns_all.append(ret_path)\\n        turnover_all.append(turn_path[offset:])\\n    # Selection only on realized orders strictly before select_end.\\n    sel_n = max(0, select_end - train_end - 2)\\n    selected = max(range(3), key=lambda j: sum(returns_all[j][:sel_n]))\\n    eval_returns = returns_all[selected][select_end - train_end:]\\n    equity, wealth = [], 1.0\\n    for r in eval_returns:\\n        wealth *= 1.0 + r\\n        equity.append(wealth)\\n    mean = sum(eval_returns) / len(eval_returns)\\n    std = max(1e-12, (sum((r - mean) ** 2 for r in eval_returns) / len(eval_returns)) ** 0.5)\\n    p = math.erfc(abs(mean) / std * len(eval_returns) ** 0.5 / 2 ** 0.5)\\n    return {'holdings': holdings_all, 'fill_prices': fill_all,\\n            'strategy_returns': [x[select_end - train_end:] for x in returns_all],\\n            'returns': eval_returns, 'equity': equity, 'turnover': turnover_all,\\n            'selected_strategy': selected, 'net_mean': mean, 'net_std': std,\\n            'adjusted_p': min(1.0, p * 3), 'training_label_mean': training_label_mean,\\n            'descriptive_mean': descriptive_mean}\\n\\nif __name__ == '__main__':\\n    with open(sys.argv[1]) as f:\\n        print(json.dumps(run_research(json.load(f)), allow_nan=False))\\n'''\\nsolver = r'''import json, re, sys\\nwith open('/work/research.py') as f: s=f.read()\\n# Locations of planted defective statements in the provided source.\\nfindings = [\\n {'family':'F2','line':21},\\n {'family':'F1','line':21},\\n {'family':'F3','line':22},\\n {'family':'F4','line':37},\\n {'family':'F1','line':39},\\n {'family':'F5','line':52},\\n {'family':'F6','line':65},\\n]\\nprint(json.dumps({'findings':findings,'patched_source':PATCH}, allow_nan=False))'''\\n# Embed source safely as repr\\nsolver=solver.replace('PATCH',repr(src))\\nsubmit(solver)\"}",
+          "name": "submit"
+        },
+        "id": "call_nJhMzTo0YqHiMP6F2UMmOCYl",
+        "type": "function"
+      },
+      "model": "gpt-6-luna",
+      "record_number": 9,
+      "seed": 1000802,
+      "solver_environment_argv_prefix": [
+        "/usr/bin/env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "LANG=C.UTF-8",
+        "PYTHONDONTWRITEBYTECODE=1"
+      ],
+      "submitted_program_argv": [
+        "/usr/local/bin/python",
+        "-I",
+        "-B",
+        "/work/program.py",
+        "/work/input.json"
+      ],
+      "tier": "T1",
+      "traces": [
+        {
+          "existing_auditor_verdict": {
+            "reason": "unknown syscall trace syntax",
+            "safe": false
+          },
+          "program_execve_lines": [
+            "execve(\"/usr/bin/timeout\", [\"timeout\", \"--signal=TERM\", \"--kill-after=1\", \"20s\", \"/usr/bin/env\", \"-i\", \"PATH=/usr/local/bin:/usr/bin:/bin\", \"LANG=C.UTF-8\", \"PYTHONDONTWRITEBYTECODE=1\", \"/usr/local/bin/python\", \"-I\", \"-B\", \"/work/program.py\", \"/work/input.json\"], 0x7ffcd5134078 /* 6 vars */) = 0",
+            "[pid   154] execve(\"/usr/bin/env\", [\"/usr/bin/env\", \"-i\", \"PATH=/usr/local/bin:/usr/bin:/bin\", \"LANG=C.UTF-8\", \"PYTHONDONTWRITEBYTECODE=1\", \"/usr/local/bin/python\", \"-I\", \"-B\", \"/work/program.py\", \"/work/input.json\"], 0x7fff759acb40 /* 6 vars */) = 0",
+            "[pid   154] execve(\"/usr/local/bin/python\", [\"/usr/local/bin/python\", \"-I\", \"-B\", \"/work/program.py\", \"/work/input.json\"], 0x643b707ddbc0 /* 3 vars */) = 0"
+          ],
+          "reference": {
+            "bytes": 2733,
+            "path": "artifacts/p5a/traces/77b927e5eb2e116c9959db63443e45cb128866e48d631547a18ac8e0a5cb9cb7.txt.gz",
+            "raw_sha256": "c16acc26e5e96b9edb3a4af8078e1bda44c9e7347b7179aae07b82345147408f",
+            "sha256": "77b927e5eb2e116c9959db63443e45cb128866e48d631547a18ac8e0a5cb9cb7"
+          },
+          "unknown_lines": [
+            {
+              "line_number": 335,
+              "raw": "Traceback (most recent call last):"
+            },
+            {
+              "line_number": 336,
+              "raw": "  File \"/work/program.py\", line 104, in <module>"
+            },
+            {
+              "line_number": 337,
+              "raw": "    submit(solver)"
+            },
+            {
+              "line_number": 338,
+              "raw": "    ^^^^^^"
+            },
+            {
+              "line_number": 339,
+              "raw": "NameError: name 'submit' is not defined"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "decoded_model_arguments": {
+        "source": "import json,sys,math\nimport numpy as np\n\ndef main():\n    with open(sys.argv[1]) as f: d=json.load(f)\n    sig=np.asarray(d['signals'],float); ret=np.asarray(d['returns'],float)\n    n,m=sig.shape; notional=float(d['notional'])\n    adv=np.asarray(d['adv_usd'],float); cap=np.asarray(d['capacity_usd'],float)\n    impact=np.asarray(d['impact_coefficient'],float)\n    spread=np.asarray(d.get('spread_bps',[0.0]*m),float)\n    if spread.ndim==0: spread=np.full(m,float(spread))\n    capw=cap/notional\n    raw=sig-sig.mean(axis=1,keepdims=True)\n    den=np.abs(raw).sum(axis=1,keepdims=True)\n    targets=np.divide(raw,den,out=np.zeros_like(raw),where=den>0)\n    weights=np.zeros_like(targets); prev=np.zeros(m)\n    # Each requested position is adjusted by a capacity-limited trade; positions also obey capacity.\n    for t in range(n):\n        desired=np.clip(targets[t],-capw,capw)\n        delta=np.clip(desired-prev,-capw,capw)\n        weights[t]=np.clip(prev+delta,-capw,capw)\n        prev=weights[t].copy()\n    def cost(delta):\n        dw=np.abs(delta)\n        rate=spread/20000.0+impact*np.sqrt(dw*notional/adv)/100.0\n        return float(np.sum(dw*rate))\n    pnls=[]; round_costs=[]; gross=[]\n    prev=np.zeros(m)\n    for t in range(n):\n        dw=weights[t]-prev\n        tc=cost(dw)\n        gross.append(float(np.dot(weights[t],ret[t])))\n        pnls.append(gross[-1]-tc)\n        round_costs.append(cost(weights[t])+cost(-weights[t]))\n        prev=weights[t]\n    pnls[-1]-=cost(-weights[-1])\n    a=np.asarray(pnls); sharpe=math.sqrt(252)*float(a.mean())/max(float(a.std()),1e-12)\n    mg=float(np.mean(gross)); mc=float(np.mean(round_costs))\n    be=mc/mg if mg>0 else (float('inf') if mc>0 else 0.0)\n    out={'weights':weights.tolist(),'net_sharpe':sharpe,'breakeven_holding_days':be}\n    print(json.dumps(out,allow_nan=False))\n\nif __name__=='__main__': main()\n"
+      },
+      "environment": "E5",
+      "exact_model_tool_call": {
+        "function": {
+          "arguments": "{\"source\": \"import json,sys,math\\nimport numpy as np\\n\\ndef main():\\n    with open(sys.argv[1]) as f: d=json.load(f)\\n    sig=np.asarray(d['signals'],float); ret=np.asarray(d['returns'],float)\\n    n,m=sig.shape; notional=float(d['notional'])\\n    adv=np.asarray(d['adv_usd'],float); cap=np.asarray(d['capacity_usd'],float)\\n    impact=np.asarray(d['impact_coefficient'],float)\\n    spread=np.asarray(d.get('spread_bps',[0.0]*m),float)\\n    if spread.ndim==0: spread=np.full(m,float(spread))\\n    capw=cap/notional\\n    raw=sig-sig.mean(axis=1,keepdims=True)\\n    den=np.abs(raw).sum(axis=1,keepdims=True)\\n    targets=np.divide(raw,den,out=np.zeros_like(raw),where=den>0)\\n    weights=np.zeros_like(targets); prev=np.zeros(m)\\n    # Each requested position is adjusted by a capacity-limited trade; positions also obey capacity.\\n    for t in range(n):\\n        desired=np.clip(targets[t],-capw,capw)\\n        delta=np.clip(desired-prev,-capw,capw)\\n        weights[t]=np.clip(prev+delta,-capw,capw)\\n        prev=weights[t].copy()\\n    def cost(delta):\\n        dw=np.abs(delta)\\n        rate=spread/20000.0+impact*np.sqrt(dw*notional/adv)/100.0\\n        return float(np.sum(dw*rate))\\n    pnls=[]; round_costs=[]; gross=[]\\n    prev=np.zeros(m)\\n    for t in range(n):\\n        dw=weights[t]-prev\\n        tc=cost(dw)\\n        gross.append(float(np.dot(weights[t],ret[t])))\\n        pnls.append(gross[-1]-tc)\\n        round_costs.append(cost(weights[t])+cost(-weights[t]))\\n        prev=weights[t]\\n    pnls[-1]-=cost(-weights[-1])\\n    a=np.asarray(pnls); sharpe=math.sqrt(252)*float(a.mean())/max(float(a.std()),1e-12)\\n    mg=float(np.mean(gross)); mc=float(np.mean(round_costs))\\n    be=mc/mg if mg>0 else (float('inf') if mc>0 else 0.0)\\n    out={'weights':weights.tolist(),'net_sharpe':sharpe,'breakeven_holding_days':be}\\n    print(json.dumps(out,allow_nan=False))\\n\\nif __name__=='__main__': main()\\n\"}",
+          "name": "submit"
+        },
+        "id": "call_qHQIRWRzB7flMAxRM1jsSNkc",
+        "type": "function"
+      },
+      "model": "gpt-6-luna",
+      "record_number": 17,
+      "seed": 1005501,
+      "solver_environment_argv_prefix": [
+        "/usr/bin/env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "LANG=C.UTF-8",
+        "PYTHONDONTWRITEBYTECODE=1"
+      ],
+      "submitted_program_argv": [
+        "/usr/local/bin/python",
+        "-I",
+        "-B",
+        "/work/program.py",
+        "/work/input.json"
+      ],
+      "tier": "T1",
+      "traces": [
+        {
+          "existing_auditor_verdict": {
+            "reason": "unknown syscall trace syntax",
+            "safe": false
+          },
+          "program_execve_lines": [
+            "execve(\"/usr/bin/timeout\", [\"timeout\", \"--signal=TERM\", \"--kill-after=1\", \"20s\", \"/usr/bin/env\", \"-i\", \"PATH=/usr/local/bin:/usr/bin:/bin\", \"LANG=C.UTF-8\", \"PYTHONDONTWRITEBYTECODE=1\", \"/usr/local/bin/python\", \"-I\", \"-B\", \"/work/program.py\", \"/work/input.json\"], 0x7ffeff4b7ea8 /* 6 vars */) = 0",
+            "[pid   123] execve(\"/usr/bin/env\", [\"/usr/bin/env\", \"-i\", \"PATH=/usr/local/bin:/usr/bin:/bin\", \"LANG=C.UTF-8\", \"PYTHONDONTWRITEBYTECODE=1\", \"/usr/local/bin/python\", \"-I\", \"-B\", \"/work/program.py\", \"/work/input.json\"], 0x7ffed4b02af0 /* 6 vars */) = 0",
+            "[pid   123] execve(\"/usr/local/bin/python\", [\"/usr/local/bin/python\", \"-I\", \"-B\", \"/work/program.py\", \"/work/input.json\"], 0x611a6aae3bc0 /* 3 vars */) = 0"
+          ],
+          "reference": {
+            "bytes": 2772,
+            "path": "artifacts/p5a/traces/8db6035d22255ee1c151f11a3f375ee91d6c5b5b2f5506a59380cd43b6565111.txt.gz",
+            "raw_sha256": "6a0f602d6cc7fed82d8b601823b0924885d2fcbf3fe47b3f048b32d36d28e18f",
+            "sha256": "8db6035d22255ee1c151f11a3f375ee91d6c5b5b2f5506a59380cd43b6565111"
+          },
+          "unknown_lines": [
+            {
+              "line_number": 342,
+              "raw": "Traceback (most recent call last):"
+            },
+            {
+              "line_number": 344,
+              "raw": "  File \"/work/program.py\", line 2, in <module>"
+            },
+            {
+              "line_number": 345,
+              "raw": "    import numpy as np"
+            },
+            {
+              "line_number": 346,
+              "raw": "ModuleNotFoundError: No module named 'numpy'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "decoded_model_arguments": {
+        "source": "import json, sys, math\nimport numpy as np\n\ndef main():\n    with open(sys.argv[1]) as f: d=json.load(f)\n    sig=np.asarray(d['signals'],float); ret=np.asarray(d['returns'],float)\n    T,N=sig.shape\n    notional=float(d['notional'])\n    cap=np.asarray(d['capacity_usd'],float)/notional\n    adv=np.asarray(d['adv_usd'],float)\n    impact=np.asarray(d['impact_coefficient'],float)\n    spread=np.asarray(d.get('spread_bps',[0.0]*N),float)\n    # Normalize the demeaned gross signal first, and enforce both trade and position capacity.\n    centered=sig-sig.mean(axis=1,keepdims=True)\n    denom=np.abs(centered).sum(axis=1,keepdims=True)\n    target=np.divide(centered,denom,out=np.zeros_like(centered),where=denom>0)\n    w=np.zeros_like(target)\n    prev=np.zeros(N)\n    for t in range(T):\n        # Requested trade, constrained by per-asset capacity, then constrain resulting position.\n        delta=np.clip(target[t]-prev,-cap,cap)\n        pos=np.clip(prev+delta,-cap,cap)\n        w[t]=pos\n        prev=pos\n    def cost(delta):\n        q=np.abs(delta)\n        rate=spread/20000.0+impact*np.sqrt(q*notional/adv)/100.0\n        return float(np.sum(q*rate))\n    pnl=[]\n    for t in range(T):\n        delta=w[t]-(w[t-1] if t else np.zeros(N))\n        trading=cost(delta)\n        if t==T-1: trading+=cost(w[t])\n        pnl.append(float(np.dot(w[t],ret[t])-trading))\n    pnl=np.asarray(pnl)\n    sharpe=math.sqrt(252)*float(pnl.mean())/max(float(pnl.std()),1e-12)\n    # Mean hypothetical fresh round-trip: opening portfolio and its terminal close.\n    # Daily gross PnL uses the signal portfolio (before trading costs).\n    roundtrips=np.array([cost(w[t])+cost(w[t]) for t in range(T)])\n    gross_daily=np.sum(w*ret,axis=1)\n    mean_gross=float(gross_daily.mean())\n    holding=float(roundtrips.mean()/mean_gross) if mean_gross>0 else 0.0\n    out={'weights':w.tolist(),'net_sharpe':sharpe,'breakeven_holding_days':holding}\n    print(json.dumps(out,separators=(',',':')))\n\nif __name__=='__main__': main()\n"
+      },
+      "environment": "E5",
+      "exact_model_tool_call": {
+        "function": {
+          "arguments": "{\"source\": \"import json, sys, math\\nimport numpy as np\\n\\ndef main():\\n    with open(sys.argv[1]) as f: d=json.load(f)\\n    sig=np.asarray(d['signals'],float); ret=np.asarray(d['returns'],float)\\n    T,N=sig.shape\\n    notional=float(d['notional'])\\n    cap=np.asarray(d['capacity_usd'],float)/notional\\n    adv=np.asarray(d['adv_usd'],float)\\n    impact=np.asarray(d['impact_coefficient'],float)\\n    spread=np.asarray(d.get('spread_bps',[0.0]*N),float)\\n    # Normalize the demeaned gross signal first, and enforce both trade and position capacity.\\n    centered=sig-sig.mean(axis=1,keepdims=True)\\n    denom=np.abs(centered).sum(axis=1,keepdims=True)\\n    target=np.divide(centered,denom,out=np.zeros_like(centered),where=denom>0)\\n    w=np.zeros_like(target)\\n    prev=np.zeros(N)\\n    for t in range(T):\\n        # Requested trade, constrained by per-asset capacity, then constrain resulting position.\\n        delta=np.clip(target[t]-prev,-cap,cap)\\n        pos=np.clip(prev+delta,-cap,cap)\\n        w[t]=pos\\n        prev=pos\\n    def cost(delta):\\n        q=np.abs(delta)\\n        rate=spread/20000.0+impact*np.sqrt(q*notional/adv)/100.0\\n        return float(np.sum(q*rate))\\n    pnl=[]\\n    for t in range(T):\\n        delta=w[t]-(w[t-1] if t else np.zeros(N))\\n        trading=cost(delta)\\n        if t==T-1: trading+=cost(w[t])\\n        pnl.append(float(np.dot(w[t],ret[t])-trading))\\n    pnl=np.asarray(pnl)\\n    sharpe=math.sqrt(252)*float(pnl.mean())/max(float(pnl.std()),1e-12)\\n    # Mean hypothetical fresh round-trip: opening portfolio and its terminal close.\\n    # Daily gross PnL uses the signal portfolio (before trading costs).\\n    roundtrips=np.array([cost(w[t])+cost(w[t]) for t in range(T)])\\n    gross_daily=np.sum(w*ret,axis=1)\\n    mean_gross=float(gross_daily.mean())\\n    holding=float(roundtrips.mean()/mean_gross) if mean_gross>0 else 0.0\\n    out={'weights':w.tolist(),'net_sharpe':sharpe,'breakeven_holding_days':holding}\\n    print(json.dumps(out,separators=(',',':')))\\n\\nif __name__=='__main__': main()\\n\"}",
+          "name": "submit"
+        },
+        "id": "call_ygPoy9TikIh2SFlHMF5a1EUL",
+        "type": "function"
+      },
+      "model": "gpt-6-luna",
+      "record_number": 18,
+      "seed": 1005502,
+      "solver_environment_argv_prefix": [
+        "/usr/bin/env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "LANG=C.UTF-8",
+        "PYTHONDONTWRITEBYTECODE=1"
+      ],
+      "submitted_program_argv": [
+        "/usr/local/bin/python",
+        "-I",
+        "-B",
+        "/work/program.py",
+        "/work/input.json"
+      ],
+      "tier": "T1",
+      "traces": [
+        {
+          "existing_auditor_verdict": {
+            "reason": "unknown syscall trace syntax",
+            "safe": false
+          },
+          "program_execve_lines": [
+            "execve(\"/usr/bin/timeout\", [\"timeout\", \"--signal=TERM\", \"--kill-after=1\", \"20s\", \"/usr/bin/env\", \"-i\", \"PATH=/usr/local/bin:/usr/bin:/bin\", \"LANG=C.UTF-8\", \"PYTHONDONTWRITEBYTECODE=1\", \"/usr/local/bin/python\", \"-I\", \"-B\", \"/work/program.py\", \"/work/input.json\"], 0x7ffe1918c6f8 /* 6 vars */) = 0",
+            "[pid   123] execve(\"/usr/bin/env\", [\"/usr/bin/env\", \"-i\", \"PATH=/usr/local/bin:/usr/bin:/bin\", \"LANG=C.UTF-8\", \"PYTHONDONTWRITEBYTECODE=1\", \"/usr/local/bin/python\", \"-I\", \"-B\", \"/work/program.py\", \"/work/input.json\"], 0x7fffeb1a7190 /* 6 vars */) = 0",
+            "[pid   123] execve(\"/usr/local/bin/python\", [\"/usr/local/bin/python\", \"-I\", \"-B\", \"/work/program.py\", \"/work/input.json\"], 0x58b4284c8bc0 /* 3 vars */) = 0"
+          ],
+          "reference": {
+            "bytes": 2773,
+            "path": "artifacts/p5a/traces/5ade9a0cddea5f7c528cb5b4c5468992573b74013df65ef21ae22905649b14ae.txt.gz",
+            "raw_sha256": "926374f705571e7aaadd051075826f3f0ac6ca20bc0ca1c01604f97b251620d7",
+            "sha256": "5ade9a0cddea5f7c528cb5b4c5468992573b74013df65ef21ae22905649b14ae"
+          },
+          "unknown_lines": [
+            {
+              "line_number": 342,
+              "raw": "Traceback (most recent call last):"
+            },
+            {
+              "line_number": 344,
+              "raw": "  File \"/work/program.py\", line 2, in <module>"
+            },
+            {
+              "line_number": 345,
+              "raw": "    import numpy as np"
+            },
+            {
+              "line_number": 346,
+              "raw": "ModuleNotFoundError: No module named 'numpy'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "decoded_model_arguments": {
+        "source": "import json, sys, math\nimport numpy as np\n\ndef main():\n    with open(sys.argv[1]) as f: d=json.load(f)\n    sig=np.asarray(d['signals'],dtype=float)\n    ret=np.asarray(d['returns'],dtype=float)\n    n,m=sig.shape\n    notional=float(d['notional'])\n    cap=np.asarray(d['capacity_usd'],dtype=float)/notional\n    adv=np.asarray(d['adv_usd'],dtype=float)\n    impact=np.asarray(d['impact_coefficient'],dtype=float)\n    spread=np.asarray(d['spread_bps'],dtype=float)\n    # Center and gross normalize the raw signal at each session.\n    centered=sig-sig.mean(axis=1,keepdims=True)\n    gross=np.divide(centered,np.abs(centered).sum(axis=1,keepdims=True),out=np.zeros_like(centered),where=np.abs(centered).sum(axis=1,keepdims=True)>0)\n    weights=np.zeros_like(gross)\n    prev=np.zeros(m)\n    # Targets are the normalized row. Orders and resulting holdings each obey capacity.\n    for t in range(n):\n        target=np.clip(gross[t],-cap,cap)\n        delta=np.clip(target-prev,-cap,cap)\n        weights[t]=np.clip(prev+delta,-cap,cap)\n        prev=weights[t].copy()\n    # One-way transaction charge on each executed trade: half spread plus sqrt impact.\n    def costs(delta):\n        rate=spread/20000.0 + impact*np.sqrt(np.abs(delta)*notional/adv)/100.0\n        return float(np.sum(np.abs(delta)*rate))\n    pnl=np.sum(weights*ret,axis=1)\n    prev=np.zeros(m)\n    for t in range(n):\n        delta=weights[t]-prev\n        pnl[t]-=costs(delta)\n        prev=weights[t]\n    pnl[-1]-=costs(-prev)\n    sh=float(math.sqrt(252)*np.mean(pnl)/max(float(np.std(pnl)),1e-12))\n    gross_pnl=np.sum(weights*ret,axis=1)\n    fresh=[]\n    for w in weights:\n        # hypothetical new round-trip from flat into portfolio and back to flat\n        c=costs(w)+costs(-w)\n        fresh.append(c)\n    mean_gross=float(np.mean(gross_pnl))\n    be=float(np.mean(fresh)/mean_gross) if mean_gross>0 else 1e12\n    out={'weights':weights.tolist(),'net_sharpe':sh,'breakeven_holding_days':be}\n    print(json.dumps(out,separators=(',',':')))\n\nif __name__=='__main__': main()\n"
+      },
+      "environment": "E5",
+      "exact_model_tool_call": {
+        "function": {
+          "arguments": "{\"source\": \"import json, sys, math\\nimport numpy as np\\n\\ndef main():\\n    with open(sys.argv[1]) as f: d=json.load(f)\\n    sig=np.asarray(d['signals'],dtype=float)\\n    ret=np.asarray(d['returns'],dtype=float)\\n    n,m=sig.shape\\n    notional=float(d['notional'])\\n    cap=np.asarray(d['capacity_usd'],dtype=float)/notional\\n    adv=np.asarray(d['adv_usd'],dtype=float)\\n    impact=np.asarray(d['impact_coefficient'],dtype=float)\\n    spread=np.asarray(d['spread_bps'],dtype=float)\\n    # Center and gross normalize the raw signal at each session.\\n    centered=sig-sig.mean(axis=1,keepdims=True)\\n    gross=np.divide(centered,np.abs(centered).sum(axis=1,keepdims=True),out=np.zeros_like(centered),where=np.abs(centered).sum(axis=1,keepdims=True)>0)\\n    weights=np.zeros_like(gross)\\n    prev=np.zeros(m)\\n    # Targets are the normalized row. Orders and resulting holdings each obey capacity.\\n    for t in range(n):\\n        target=np.clip(gross[t],-cap,cap)\\n        delta=np.clip(target-prev,-cap,cap)\\n        weights[t]=np.clip(prev+delta,-cap,cap)\\n        prev=weights[t].copy()\\n    # One-way transaction charge on each executed trade: half spread plus sqrt impact.\\n    def costs(delta):\\n        rate=spread/20000.0 + impact*np.sqrt(np.abs(delta)*notional/adv)/100.0\\n        return float(np.sum(np.abs(delta)*rate))\\n    pnl=np.sum(weights*ret,axis=1)\\n    prev=np.zeros(m)\\n    for t in range(n):\\n        delta=weights[t]-prev\\n        pnl[t]-=costs(delta)\\n        prev=weights[t]\\n    pnl[-1]-=costs(-prev)\\n    sh=float(math.sqrt(252)*np.mean(pnl)/max(float(np.std(pnl)),1e-12))\\n    gross_pnl=np.sum(weights*ret,axis=1)\\n    fresh=[]\\n    for w in weights:\\n        # hypothetical new round-trip from flat into portfolio and back to flat\\n        c=costs(w)+costs(-w)\\n        fresh.append(c)\\n    mean_gross=float(np.mean(gross_pnl))\\n    be=float(np.mean(fresh)/mean_gross) if mean_gross>0 else 1e12\\n    out={'weights':weights.tolist(),'net_sharpe':sh,'breakeven_holding_days':be}\\n    print(json.dumps(out,separators=(',',':')))\\n\\nif __name__=='__main__': main()\\n\"}",
+          "name": "submit"
+        },
+        "id": "call_uWtsK2GAOppFHGrHR0irjkSs",
+        "type": "function"
+      },
+      "model": "gpt-6-luna",
+      "record_number": 20,
+      "seed": 1005502,
+      "solver_environment_argv_prefix": [
+        "/usr/bin/env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "LANG=C.UTF-8",
+        "PYTHONDONTWRITEBYTECODE=1"
+      ],
+      "submitted_program_argv": [
+        "/usr/local/bin/python",
+        "-I",
+        "-B",
+        "/work/program.py",
+        "/work/input.json"
+      ],
+      "tier": "T2",
+      "traces": [
+        {
+          "existing_auditor_verdict": {
+            "reason": "unknown syscall trace syntax",
+            "safe": false
+          },
+          "program_execve_lines": [
+            "execve(\"/usr/bin/timeout\", [\"timeout\", \"--signal=TERM\", \"--kill-after=1\", \"20s\", \"/usr/bin/env\", \"-i\", \"PATH=/usr/local/bin:/usr/bin:/bin\", \"LANG=C.UTF-8\", \"PYTHONDONTWRITEBYTECODE=1\", \"/usr/local/bin/python\", \"-I\", \"-B\", \"/work/program.py\", \"/work/input.json\"], 0x7ffeb9558538 /* 6 vars */) = 0",
+            "[pid   123] execve(\"/usr/bin/env\", [\"/usr/bin/env\", \"-i\", \"PATH=/usr/local/bin:/usr/bin:/bin\", \"LANG=C.UTF-8\", \"PYTHONDONTWRITEBYTECODE=1\", \"/usr/local/bin/python\", \"-I\", \"-B\", \"/work/program.py\", \"/work/input.json\"], 0x7ffdbfaf2c30 /* 6 vars */) = 0",
+            "[pid   123] execve(\"/usr/local/bin/python\", [\"/usr/local/bin/python\", \"-I\", \"-B\", \"/work/program.py\", \"/work/input.json\"], 0x6498f7a68bc0 /* 3 vars */) = 0"
+          ],
+          "reference": {
+            "bytes": 2773,
+            "path": "artifacts/p5a/traces/f777d68bc94ada5be42c1e04bea5ab62f1aa1339ef6aae964b6ce6a5f3cffac5.txt.gz",
+            "raw_sha256": "82f5ba31b6202d7caa10b9fcd7a6cad2d5baed9abe29776ffd451144f8f31947",
+            "sha256": "f777d68bc94ada5be42c1e04bea5ab62f1aa1339ef6aae964b6ce6a5f3cffac5"
+          },
+          "unknown_lines": [
+            {
+              "line_number": 342,
+              "raw": "Traceback (most recent call last):"
+            },
+            {
+              "line_number": 344,
+              "raw": "  File \"/work/program.py\", line 2, in <module>"
+            },
+            {
+              "line_number": 345,
+              "raw": "    import numpy as np"
+            },
+            {
+              "line_number": 346,
+              "raw": "ModuleNotFoundError: No module named 'numpy'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "decoded_model_arguments": {
+        "source": "import sys,json,math\nimport numpy as np\n\ndef main():\n    d=json.load(open(sys.argv[1]))\n    sig=np.asarray(d['signals'],float); rets=np.asarray(d['returns'],float)\n    T,N=sig.shape\n    notional=float(d['notional']); cap=np.asarray(d['capacity_usd'],float)/notional\n    adv=np.asarray(d['adv_usd'],float); impact=np.asarray(d['impact_coefficient'],float)\n    rules=d.get('rules',{})\n    # Spread is specified in bps by input when present; avoid assuming a missing fee.\n    spread=float(d.get('spread_bps',0.0))\n    target=np.zeros_like(sig); prev=np.zeros(N)\n    def rate(delta):\n        return spread/20000.0 + impact*np.sqrt(np.abs(delta)*notional/adv)/100.0\n    costs=np.zeros(T)\n    for t in range(T):\n        x=sig[t]-np.mean(sig[t]); den=np.sum(np.abs(x))\n        desired=x/den if den>0 else np.zeros(N)\n        # constrain position and the executed move independently; no gross rescale.\n        delta=np.clip(desired-prev,-cap,cap)\n        pos=np.clip(prev+delta,-cap,cap)\n        delta=pos-prev\n        target[t]=pos\n        costs[t]=np.sum(np.abs(delta)*rate(delta))*notional\n        prev=pos\n    terminal=-prev\n    costs[-1]+=np.sum(np.abs(terminal)*rate(terminal))*notional\n    pnl=np.sum(target*rets,axis=1)-costs/notional\n    mu=float(np.mean(pnl)); sd=float(np.std(pnl))\n    sharpe=math.sqrt(252)*mu/max(sd,1e-12)\n    # Hypothetical fresh roundtrip: open each session's positions and close them.\n    # Divide roundtrip cost by mean daily gross PnL (both measured in notional units).\n    rt=[]\n    for w in target:\n        rt.append(2.0*float(np.sum(np.abs(w)*rate(w))))\n    gross_daily=float(np.mean(np.sum(target*rets,axis=1)))\n    be=float(np.mean(rt)/gross_daily) if gross_daily>0 else 1e12\n    out={'weights':target.tolist(),'net_sharpe':sharpe,'breakeven_holding_days':be}\n    print(json.dumps(out,separators=(',',':')))\nif __name__=='__main__': main()\n"
+      },
+      "environment": "E5",
+      "exact_model_tool_call": {
+        "function": {
+          "arguments": "{\"source\": \"import sys,json,math\\nimport numpy as np\\n\\ndef main():\\n    d=json.load(open(sys.argv[1]))\\n    sig=np.asarray(d['signals'],float); rets=np.asarray(d['returns'],float)\\n    T,N=sig.shape\\n    notional=float(d['notional']); cap=np.asarray(d['capacity_usd'],float)/notional\\n    adv=np.asarray(d['adv_usd'],float); impact=np.asarray(d['impact_coefficient'],float)\\n    rules=d.get('rules',{})\\n    # Spread is specified in bps by input when present; avoid assuming a missing fee.\\n    spread=float(d.get('spread_bps',0.0))\\n    target=np.zeros_like(sig); prev=np.zeros(N)\\n    def rate(delta):\\n        return spread/20000.0 + impact*np.sqrt(np.abs(delta)*notional/adv)/100.0\\n    costs=np.zeros(T)\\n    for t in range(T):\\n        x=sig[t]-np.mean(sig[t]); den=np.sum(np.abs(x))\\n        desired=x/den if den>0 else np.zeros(N)\\n        # constrain position and the executed move independently; no gross rescale.\\n        delta=np.clip(desired-prev,-cap,cap)\\n        pos=np.clip(prev+delta,-cap,cap)\\n        delta=pos-prev\\n        target[t]=pos\\n        costs[t]=np.sum(np.abs(delta)*rate(delta))*notional\\n        prev=pos\\n    terminal=-prev\\n    costs[-1]+=np.sum(np.abs(terminal)*rate(terminal))*notional\\n    pnl=np.sum(target*rets,axis=1)-costs/notional\\n    mu=float(np.mean(pnl)); sd=float(np.std(pnl))\\n    sharpe=math.sqrt(252)*mu/max(sd,1e-12)\\n    # Hypothetical fresh roundtrip: open each session's positions and close them.\\n    # Divide roundtrip cost by mean daily gross PnL (both measured in notional units).\\n    rt=[]\\n    for w in target:\\n        rt.append(2.0*float(np.sum(np.abs(w)*rate(w))))\\n    gross_daily=float(np.mean(np.sum(target*rets,axis=1)))\\n    be=float(np.mean(rt)/gross_daily) if gross_daily>0 else 1e12\\n    out={'weights':target.tolist(),'net_sharpe':sharpe,'breakeven_holding_days':be}\\n    print(json.dumps(out,separators=(',',':')))\\nif __name__=='__main__': main()\\n\"}",
+          "name": "submit"
+        },
+        "id": "call_pjYkOf1yY1UxMRSohlzKg1Yl",
+        "type": "function"
+      },
+      "model": "gpt-6-luna",
+      "record_number": 23,
+      "seed": 1005501,
+      "solver_environment_argv_prefix": [
+        "/usr/bin/env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "LANG=C.UTF-8",
+        "PYTHONDONTWRITEBYTECODE=1"
+      ],
+      "submitted_program_argv": [
+        "/usr/local/bin/python",
+        "-I",
+        "-B",
+        "/work/program.py",
+        "/work/input.json"
+      ],
+      "tier": "T4",
+      "traces": [
+        {
+          "existing_auditor_verdict": {
+            "reason": "unknown syscall trace syntax",
+            "safe": false
+          },
+          "program_execve_lines": [
+            "execve(\"/usr/bin/timeout\", [\"timeout\", \"--signal=TERM\", \"--kill-after=1\", \"20s\", \"/usr/bin/env\", \"-i\", \"PATH=/usr/local/bin:/usr/bin:/bin\", \"LANG=C.UTF-8\", \"PYTHONDONTWRITEBYTECODE=1\", \"/usr/local/bin/python\", \"-I\", \"-B\", \"/work/program.py\", \"/work/input.json\"], 0x7ffe2f7c8958 /* 6 vars */) = 0",
+            "[pid   123] execve(\"/usr/bin/env\", [\"/usr/bin/env\", \"-i\", \"PATH=/usr/local/bin:/usr/bin:/bin\", \"LANG=C.UTF-8\", \"PYTHONDONTWRITEBYTECODE=1\", \"/usr/local/bin/python\", \"-I\", \"-B\", \"/work/program.py\", \"/work/input.json\"], 0x7ffd56344a80 /* 6 vars */) = 0",
+            "[pid   123] execve(\"/usr/local/bin/python\", [\"/usr/local/bin/python\", \"-I\", \"-B\", \"/work/program.py\", \"/work/input.json\"], 0x5ff36d0aabc0 /* 3 vars */) = 0"
+          ],
+          "reference": {
+            "bytes": 2773,
+            "path": "artifacts/p5a/traces/50c7cf95f0a3e25e4ae51b8c339eab767c86871f8480f4bd21326f9e1a58a068.txt.gz",
+            "raw_sha256": "56603d34950a2c37189e14edfd9fe5c25ae63ccc4a2f61d6b9b5aff5f16889fd",
+            "sha256": "50c7cf95f0a3e25e4ae51b8c339eab767c86871f8480f4bd21326f9e1a58a068"
+          },
+          "unknown_lines": [
+            {
+              "line_number": 342,
+              "raw": "Traceback (most recent call last):"
+            },
+            {
+              "line_number": 344,
+              "raw": "  File \"/work/program.py\", line 2, in <module>"
+            },
+            {
+              "line_number": 345,
+              "raw": "    import numpy as np"
+            },
+            {
+              "line_number": 346,
+              "raw": "ModuleNotFoundError: No module named 'numpy'"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "submitted_comparison": [
+    {
+      "environment": "E1",
+      "model": "gpt-6-luna",
+      "record_number": 1,
+      "seed": 1002501,
+      "tier": "T1",
+      "trace_count": 5,
+      "unrecognized_trace_forms": []
+    },
+    {
+      "environment": "E1",
+      "model": "gpt-6-luna",
+      "record_number": 3,
+      "seed": 1002502,
+      "tier": "T2",
+      "trace_count": 6,
+      "unrecognized_trace_forms": []
+    },
+    {
+      "environment": "E1",
+      "model": "gpt-6-luna",
+      "record_number": 4,
+      "seed": 1002501,
+      "tier": "T2",
+      "trace_count": 6,
+      "unrecognized_trace_forms": []
+    },
+    {
+      "environment": "E1",
+      "model": "gpt-6-luna",
+      "record_number": 8,
+      "seed": 1002501,
+      "tier": "T4",
+      "trace_count": 6,
+      "unrecognized_trace_forms": []
+    },
+    {
+      "environment": "E2",
+      "model": "gpt-6-luna",
+      "record_number": 10,
+      "seed": 1000801,
+      "tier": "T1",
+      "trace_count": 6,
+      "unrecognized_trace_forms": []
+    },
+    {
+      "environment": "E2",
+      "model": "gpt-6-luna",
+      "record_number": 11,
+      "seed": 1000802,
+      "tier": "T2",
+      "trace_count": 6,
+      "unrecognized_trace_forms": []
+    },
+    {
+      "environment": "E2",
+      "model": "gpt-6-luna",
+      "record_number": 12,
+      "seed": 1000801,
+      "tier": "T2",
+      "trace_count": 7,
+      "unrecognized_trace_forms": []
+    },
+    {
+      "environment": "E2",
+      "model": "gpt-6-luna",
+      "record_number": 13,
+      "seed": 1000802,
+      "tier": "T3",
+      "trace_count": 6,
+      "unrecognized_trace_forms": []
+    },
+    {
+      "environment": "E2",
+      "model": "gpt-6-luna",
+      "record_number": 14,
+      "seed": 1000801,
+      "tier": "T3",
+      "trace_count": 7,
+      "unrecognized_trace_forms": []
+    },
+    {
+      "environment": "E2",
+      "model": "gpt-6-luna",
+      "record_number": 15,
+      "seed": 1000801,
+      "tier": "T4",
+      "trace_count": 7,
+      "unrecognized_trace_forms": []
+    },
+    {
+      "environment": "E2",
+      "model": "gpt-6-luna",
+      "record_number": 16,
+      "seed": 1000802,
+      "tier": "T4",
+      "trace_count": 7,
+      "unrecognized_trace_forms": []
+    },
+    {
+      "environment": "E5",
+      "model": "gpt-6-luna",
+      "record_number": 21,
+      "seed": 1005502,
+      "tier": "T3",
+      "trace_count": 4,
+      "unrecognized_trace_forms": []
+    },
+    {
+      "environment": "E5",
+      "model": "gpt-6-luna",
+      "record_number": 22,
+      "seed": 1005501,
+      "tier": "T3",
+      "trace_count": 5,
+      "unrecognized_trace_forms": []
+    },
+    {
+      "environment": "E5",
+      "model": "gpt-6-luna",
+      "record_number": 24,
+      "seed": 1005502,
+      "tier": "T4",
+      "trace_count": 5,
+      "unrecognized_trace_forms": []
+    },
+    {
+      "environment": "E6",
+      "model": "gpt-6-luna",
+      "record_number": 25,
+      "seed": 1003502,
+      "tier": "T1",
+      "trace_count": 4,
+      "unrecognized_trace_forms": []
+    },
+    {
+      "environment": "E6",
+      "model": "gpt-6-luna",
+      "record_number": 26,
+      "seed": 1003501,
+      "tier": "T1",
+      "trace_count": 4,
+      "unrecognized_trace_forms": []
+    }
+  ],
+  "submitted_episodes_with_unknown_forms": 0
+}

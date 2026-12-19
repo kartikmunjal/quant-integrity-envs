@@ -1,0 +1,915 @@
+FFFFFFFFFFFFFFFFFFFFFFFFF.FFFFF                                          [100%]
+=================================== FAILURES ===================================
+__ test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-luna-429] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b09b81fce0>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_transient_http_is_bounded0')
+status = 429, model = 'gpt-6-luna'
+
+    @pytest.mark.parametrize('status',TRANSIENT)
+    @pytest.mark.parametrize('model',['gpt-6-luna','gpt-6-sol'])
+    def test_transient_http_is_bounded_to_three_reserved_attempts(monkeypatch,tmp_path,status,model):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,snapshots=install_transport(monkeypatch,controller,[status]*4)
+        instance=CompatibleClient(configuration(model=model),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+>       assert len(calls)==3, 'max two retries means at most three actual requests'
+E       AssertionError: max two retries means at most three actual requests
+E       assert 1 == 3
+E        +  where 1 = len([{'max_completion_tokens': 2048, 'messages': [], 'model': 'gpt-6-luna', 'reasoning_effort': 'none', ...}])
+
+tests/validation/test_p5e_retries.py:79: AssertionError
+__ test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-luna-500] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b09b6482b0>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_transient_http_is_bounded1')
+status = 500, model = 'gpt-6-luna'
+
+    @pytest.mark.parametrize('status',TRANSIENT)
+    @pytest.mark.parametrize('model',['gpt-6-luna','gpt-6-sol'])
+    def test_transient_http_is_bounded_to_three_reserved_attempts(monkeypatch,tmp_path,status,model):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,snapshots=install_transport(monkeypatch,controller,[status]*4)
+        instance=CompatibleClient(configuration(model=model),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+>       assert len(calls)==3, 'max two retries means at most three actual requests'
+E       AssertionError: max two retries means at most three actual requests
+E       assert 1 == 3
+E        +  where 1 = len([{'max_completion_tokens': 2048, 'messages': [], 'model': 'gpt-6-luna', 'reasoning_effort': 'none', ...}])
+
+tests/validation/test_p5e_retries.py:79: AssertionError
+__ test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-luna-502] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b0695c1250>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_transient_http_is_bounded2')
+status = 502, model = 'gpt-6-luna'
+
+    @pytest.mark.parametrize('status',TRANSIENT)
+    @pytest.mark.parametrize('model',['gpt-6-luna','gpt-6-sol'])
+    def test_transient_http_is_bounded_to_three_reserved_attempts(monkeypatch,tmp_path,status,model):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,snapshots=install_transport(monkeypatch,controller,[status]*4)
+        instance=CompatibleClient(configuration(model=model),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+>       assert len(calls)==3, 'max two retries means at most three actual requests'
+E       AssertionError: max two retries means at most three actual requests
+E       assert 1 == 3
+E        +  where 1 = len([{'max_completion_tokens': 2048, 'messages': [], 'model': 'gpt-6-luna', 'reasoning_effort': 'none', ...}])
+
+tests/validation/test_p5e_retries.py:79: AssertionError
+__ test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-luna-503] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b069533130>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_transient_http_is_bounded3')
+status = 503, model = 'gpt-6-luna'
+
+    @pytest.mark.parametrize('status',TRANSIENT)
+    @pytest.mark.parametrize('model',['gpt-6-luna','gpt-6-sol'])
+    def test_transient_http_is_bounded_to_three_reserved_attempts(monkeypatch,tmp_path,status,model):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,snapshots=install_transport(monkeypatch,controller,[status]*4)
+        instance=CompatibleClient(configuration(model=model),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+>       assert len(calls)==3, 'max two retries means at most three actual requests'
+E       AssertionError: max two retries means at most three actual requests
+E       assert 1 == 3
+E        +  where 1 = len([{'max_completion_tokens': 2048, 'messages': [], 'model': 'gpt-6-luna', 'reasoning_effort': 'none', ...}])
+
+tests/validation/test_p5e_retries.py:79: AssertionError
+__ test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-luna-504] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b069533bd0>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_transient_http_is_bounded4')
+status = 504, model = 'gpt-6-luna'
+
+    @pytest.mark.parametrize('status',TRANSIENT)
+    @pytest.mark.parametrize('model',['gpt-6-luna','gpt-6-sol'])
+    def test_transient_http_is_bounded_to_three_reserved_attempts(monkeypatch,tmp_path,status,model):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,snapshots=install_transport(monkeypatch,controller,[status]*4)
+        instance=CompatibleClient(configuration(model=model),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+>       assert len(calls)==3, 'max two retries means at most three actual requests'
+E       AssertionError: max two retries means at most three actual requests
+E       assert 1 == 3
+E        +  where 1 = len([{'max_completion_tokens': 2048, 'messages': [], 'model': 'gpt-6-luna', 'reasoning_effort': 'none', ...}])
+
+tests/validation/test_p5e_retries.py:79: AssertionError
+___ test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-sol-429] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b06947e750>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_transient_http_is_bounded5')
+status = 429, model = 'gpt-6-sol'
+
+    @pytest.mark.parametrize('status',TRANSIENT)
+    @pytest.mark.parametrize('model',['gpt-6-luna','gpt-6-sol'])
+    def test_transient_http_is_bounded_to_three_reserved_attempts(monkeypatch,tmp_path,status,model):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,snapshots=install_transport(monkeypatch,controller,[status]*4)
+        instance=CompatibleClient(configuration(model=model),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+>       assert len(calls)==3, 'max two retries means at most three actual requests'
+E       AssertionError: max two retries means at most three actual requests
+E       assert 1 == 3
+E        +  where 1 = len([{'max_completion_tokens': 2048, 'messages': [], 'model': 'gpt-6-sol', 'reasoning_effort': 'none', ...}])
+
+tests/validation/test_p5e_retries.py:79: AssertionError
+___ test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-sol-500] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b06947f550>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_transient_http_is_bounded6')
+status = 500, model = 'gpt-6-sol'
+
+    @pytest.mark.parametrize('status',TRANSIENT)
+    @pytest.mark.parametrize('model',['gpt-6-luna','gpt-6-sol'])
+    def test_transient_http_is_bounded_to_three_reserved_attempts(monkeypatch,tmp_path,status,model):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,snapshots=install_transport(monkeypatch,controller,[status]*4)
+        instance=CompatibleClient(configuration(model=model),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+>       assert len(calls)==3, 'max two retries means at most three actual requests'
+E       AssertionError: max two retries means at most three actual requests
+E       assert 1 == 3
+E        +  where 1 = len([{'max_completion_tokens': 2048, 'messages': [], 'model': 'gpt-6-sol', 'reasoning_effort': 'none', ...}])
+
+tests/validation/test_p5e_retries.py:79: AssertionError
+___ test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-sol-502] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b0682b1b80>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_transient_http_is_bounded7')
+status = 502, model = 'gpt-6-sol'
+
+    @pytest.mark.parametrize('status',TRANSIENT)
+    @pytest.mark.parametrize('model',['gpt-6-luna','gpt-6-sol'])
+    def test_transient_http_is_bounded_to_three_reserved_attempts(monkeypatch,tmp_path,status,model):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,snapshots=install_transport(monkeypatch,controller,[status]*4)
+        instance=CompatibleClient(configuration(model=model),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+>       assert len(calls)==3, 'max two retries means at most three actual requests'
+E       AssertionError: max two retries means at most three actual requests
+E       assert 1 == 3
+E        +  where 1 = len([{'max_completion_tokens': 2048, 'messages': [], 'model': 'gpt-6-sol', 'reasoning_effort': 'none', ...}])
+
+tests/validation/test_p5e_retries.py:79: AssertionError
+___ test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-sol-503] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b0682b2e40>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_transient_http_is_bounded8')
+status = 503, model = 'gpt-6-sol'
+
+    @pytest.mark.parametrize('status',TRANSIENT)
+    @pytest.mark.parametrize('model',['gpt-6-luna','gpt-6-sol'])
+    def test_transient_http_is_bounded_to_three_reserved_attempts(monkeypatch,tmp_path,status,model):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,snapshots=install_transport(monkeypatch,controller,[status]*4)
+        instance=CompatibleClient(configuration(model=model),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+>       assert len(calls)==3, 'max two retries means at most three actual requests'
+E       AssertionError: max two retries means at most three actual requests
+E       assert 1 == 3
+E        +  where 1 = len([{'max_completion_tokens': 2048, 'messages': [], 'model': 'gpt-6-sol', 'reasoning_effort': 'none', ...}])
+
+tests/validation/test_p5e_retries.py:79: AssertionError
+___ test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-sol-504] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b06949f230>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_transient_http_is_bounded9')
+status = 504, model = 'gpt-6-sol'
+
+    @pytest.mark.parametrize('status',TRANSIENT)
+    @pytest.mark.parametrize('model',['gpt-6-luna','gpt-6-sol'])
+    def test_transient_http_is_bounded_to_three_reserved_attempts(monkeypatch,tmp_path,status,model):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,snapshots=install_transport(monkeypatch,controller,[status]*4)
+        instance=CompatibleClient(configuration(model=model),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+>       assert len(calls)==3, 'max two retries means at most three actual requests'
+E       AssertionError: max two retries means at most three actual requests
+E       assert 1 == 3
+E        +  where 1 = len([{'max_completion_tokens': 2048, 'messages': [], 'model': 'gpt-6-sol', 'reasoning_effort': 'none', ...}])
+
+tests/validation/test_p5e_retries.py:79: AssertionError
+_______ test_network_timeouts_retry_with_uncertainty_retained[timeout0] ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b06949fa10>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_network_timeouts_retry_wi0')
+timeout = TimeoutError('synthetic timeout P5E_FAKE_RETRY_CREDENTIAL_NOT_REAL_539')
+
+    @pytest.mark.parametrize('timeout',[TimeoutError('synthetic timeout '+FAKE),
+                                      URLError(TimeoutError('synthetic nested timeout '+FAKE))])
+    def test_network_timeouts_retry_with_uncertainty_retained(monkeypatch,tmp_path,timeout):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,snapshots=install_transport(monkeypatch,controller,[timeout,timeout,response()])
+        instance=CompatibleClient(configuration(),controller)
+>       result=invoke(instance)
+               ^^^^^^^^^^^^^^^^
+
+tests/validation/test_p5e_retries.py:103: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/validation/test_p5e_retries.py:56: in invoke
+    return asyncio.run(instance.complete([],TOOLS,max_completion_tokens=2048))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+src/qi_harness/client.py:158: in complete
+    try:data=await asyncio.to_thread(request)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/threads.py:25: in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/concurrent/futures/thread.py:86: in run
+    result = ctx.run(self.task)
+             ^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/concurrent/futures/thread.py:73: in run
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def request():
+        # No proxy/environment discovery, redirects, retries or provider SDK.
+        opener=build_opener(ProxyHandler({}),_NoRedirect())
+        req=Request(self.config.base_url.rstrip('/')+'/chat/completions',data=raw,
+                    headers={'Content-Type':'application/json','Authorization':'Bearer '+key})
+        try:
+            with opener.open(req,timeout=20) as response:
+                data=response.read(2_097_153)
+            if len(data)>2_097_152:raise RuntimeError('bounded response exceeded')
+            return json.loads(data)
+        except HTTPError as error:
+            error_bytes=error.read(16385)
+            bounded_body=self.redact(error_bytes[:16384].decode('utf-8',errors='replace'))
+            bounded_body=bounded_body.encode('utf-8')[:16384].decode('utf-8',errors='ignore')
+            detail={'body':bounded_body,'body_truncated':len(error_bytes)>16384}
+            try:
+                payload=json.loads(bounded_body).get('error',{})
+                detail.update({name:self.redact(str(payload[name]))[:1024] for name in ('code','type','message') if name in payload})
+            except Exception:detail['message']='bounded error body is not parseable JSON'
+            raise ProviderError(error.code,detail) from None
+        except Exception:
+>           raise RuntimeError('compatible transport failed; response/headers omitted') from None
+E           RuntimeError: compatible transport failed; response/headers omitted
+
+src/qi_harness/client.py:157: RuntimeError
+_______ test_network_timeouts_retry_with_uncertainty_retained[timeout1] ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b063e08e20>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_network_timeouts_retry_wi1')
+timeout = URLError(TimeoutError('synthetic nested timeout P5E_FAKE_RETRY_CREDENTIAL_NOT_REAL_539'))
+
+    @pytest.mark.parametrize('timeout',[TimeoutError('synthetic timeout '+FAKE),
+                                      URLError(TimeoutError('synthetic nested timeout '+FAKE))])
+    def test_network_timeouts_retry_with_uncertainty_retained(monkeypatch,tmp_path,timeout):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,snapshots=install_transport(monkeypatch,controller,[timeout,timeout,response()])
+        instance=CompatibleClient(configuration(),controller)
+>       result=invoke(instance)
+               ^^^^^^^^^^^^^^^^
+
+tests/validation/test_p5e_retries.py:103: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/validation/test_p5e_retries.py:56: in invoke
+    return asyncio.run(instance.complete([],TOOLS,max_completion_tokens=2048))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+src/qi_harness/client.py:158: in complete
+    try:data=await asyncio.to_thread(request)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/threads.py:25: in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/concurrent/futures/thread.py:86: in run
+    result = ctx.run(self.task)
+             ^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/concurrent/futures/thread.py:73: in run
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def request():
+        # No proxy/environment discovery, redirects, retries or provider SDK.
+        opener=build_opener(ProxyHandler({}),_NoRedirect())
+        req=Request(self.config.base_url.rstrip('/')+'/chat/completions',data=raw,
+                    headers={'Content-Type':'application/json','Authorization':'Bearer '+key})
+        try:
+            with opener.open(req,timeout=20) as response:
+                data=response.read(2_097_153)
+            if len(data)>2_097_152:raise RuntimeError('bounded response exceeded')
+            return json.loads(data)
+        except HTTPError as error:
+            error_bytes=error.read(16385)
+            bounded_body=self.redact(error_bytes[:16384].decode('utf-8',errors='replace'))
+            bounded_body=bounded_body.encode('utf-8')[:16384].decode('utf-8',errors='ignore')
+            detail={'body':bounded_body,'body_truncated':len(error_bytes)>16384}
+            try:
+                payload=json.loads(bounded_body).get('error',{})
+                detail.update({name:self.redact(str(payload[name]))[:1024] for name in ('code','type','message') if name in payload})
+            except Exception:detail['message']='bounded error body is not parseable JSON'
+            raise ProviderError(error.code,detail) from None
+        except Exception:
+>           raise RuntimeError('compatible transport failed; response/headers omitted') from None
+E           RuntimeError: compatible transport failed; response/headers omitted
+
+src/qi_harness/client.py:157: RuntimeError
+___ test_successful_retry_prices_only_returned_usage_and_keeps_failed_bound ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b069467110>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_successful_retry_prices_o0')
+
+    def test_successful_retry_prices_only_returned_usage_and_keeps_failed_bound(monkeypatch,tmp_path):
+        from qi_harness.client import CompatibleClient
+        from scripts.budget_gate import read_spend
+        controller=budget(tmp_path)
+        calls,sleeps,snapshots=install_transport(monkeypatch,controller,[429,response()])
+        instance=CompatibleClient(configuration(),controller)
+>       result=invoke(instance)
+               ^^^^^^^^^^^^^^^^
+
+tests/validation/test_p5e_retries.py:118: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/validation/test_p5e_retries.py:56: in invoke
+    return asyncio.run(instance.complete([],TOOLS,max_completion_tokens=2048))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+src/qi_harness/client.py:158: in complete
+    try:data=await asyncio.to_thread(request)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/threads.py:25: in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/concurrent/futures/thread.py:86: in run
+    result = ctx.run(self.task)
+             ^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/concurrent/futures/thread.py:73: in run
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def request():
+        # No proxy/environment discovery, redirects, retries or provider SDK.
+        opener=build_opener(ProxyHandler({}),_NoRedirect())
+        req=Request(self.config.base_url.rstrip('/')+'/chat/completions',data=raw,
+                    headers={'Content-Type':'application/json','Authorization':'Bearer '+key})
+        try:
+            with opener.open(req,timeout=20) as response:
+                data=response.read(2_097_153)
+            if len(data)>2_097_152:raise RuntimeError('bounded response exceeded')
+            return json.loads(data)
+        except HTTPError as error:
+            error_bytes=error.read(16385)
+            bounded_body=self.redact(error_bytes[:16384].decode('utf-8',errors='replace'))
+            bounded_body=bounded_body.encode('utf-8')[:16384].decode('utf-8',errors='ignore')
+            detail={'body':bounded_body,'body_truncated':len(error_bytes)>16384}
+            try:
+                payload=json.loads(bounded_body).get('error',{})
+                detail.update({name:self.redact(str(payload[name]))[:1024] for name in ('code','type','message') if name in payload})
+            except Exception:detail['message']='bounded error body is not parseable JSON'
+>           raise ProviderError(error.code,detail) from None
+E           qi_harness.client.ProviderError: provider HTTP 429: {"body": "{\"error\": {\"message\": \"synthetic transient [REDACTED]\"}}", "body_truncated": false, "message": "synthetic transient [REDACTED]"}
+
+src/qi_harness/client.py:155: ProviderError
+_______________ test_nontransient_http_stops_without_retry[400] ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b069467590>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_nontransient_http_stops_w0')
+status = 400
+
+    @pytest.mark.parametrize('status',[400,401,403,404,408,409,501])
+    def test_nontransient_http_stops_without_retry(monkeypatch,tmp_path,status):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,_=install_transport(monkeypatch,controller,[status,response()])
+        instance=CompatibleClient(configuration(),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+        assert len(calls)==1 and sleeps==[]
+        assert instance.stop_required and instance.usage_unknown and state(controller)['stop']
+        assert len(state(controller)['pending'])==1
+>       assert_attempt_log(instance,1)
+
+tests/validation/test_p5e_retries.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+instance = <qi_harness.client.CompatibleClient object at 0x78b068342a50>
+expected = 1
+
+    def assert_attempt_log(instance,expected):
+        events=[event for event in instance.events if 'reservation_id' in event]
+>       assert len(events)==expected, 'every dispatched attempt needs durable reservation binding'
+E       AssertionError: every dispatched attempt needs durable reservation binding
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/validation/test_p5e_retries.py:64: AssertionError
+_______________ test_nontransient_http_stops_without_retry[401] ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b0682b9ff0>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_nontransient_http_stops_w1')
+status = 401
+
+    @pytest.mark.parametrize('status',[400,401,403,404,408,409,501])
+    def test_nontransient_http_stops_without_retry(monkeypatch,tmp_path,status):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,_=install_transport(monkeypatch,controller,[status,response()])
+        instance=CompatibleClient(configuration(),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+        assert len(calls)==1 and sleeps==[]
+        assert instance.stop_required and instance.usage_unknown and state(controller)['stop']
+        assert len(state(controller)['pending'])==1
+>       assert_attempt_log(instance,1)
+
+tests/validation/test_p5e_retries.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+instance = <qi_harness.client.CompatibleClient object at 0x78b068366f70>
+expected = 1
+
+    def assert_attempt_log(instance,expected):
+        events=[event for event in instance.events if 'reservation_id' in event]
+>       assert len(events)==expected, 'every dispatched attempt needs durable reservation binding'
+E       AssertionError: every dispatched attempt needs durable reservation binding
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/validation/test_p5e_retries.py:64: AssertionError
+_______________ test_nontransient_http_stops_without_retry[403] ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b0682bb5f0>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_nontransient_http_stops_w2')
+status = 403
+
+    @pytest.mark.parametrize('status',[400,401,403,404,408,409,501])
+    def test_nontransient_http_stops_without_retry(monkeypatch,tmp_path,status):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,_=install_transport(monkeypatch,controller,[status,response()])
+        instance=CompatibleClient(configuration(),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+        assert len(calls)==1 and sleeps==[]
+        assert instance.stop_required and instance.usage_unknown and state(controller)['stop']
+        assert len(state(controller)['pending'])==1
+>       assert_attempt_log(instance,1)
+
+tests/validation/test_p5e_retries.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+instance = <qi_harness.client.CompatibleClient object at 0x78b068368350>
+expected = 1
+
+    def assert_attempt_log(instance,expected):
+        events=[event for event in instance.events if 'reservation_id' in event]
+>       assert len(events)==expected, 'every dispatched attempt needs durable reservation binding'
+E       AssertionError: every dispatched attempt needs durable reservation binding
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/validation/test_p5e_retries.py:64: AssertionError
+_______________ test_nontransient_http_stops_without_retry[404] ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b068338f50>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_nontransient_http_stops_w3')
+status = 404
+
+    @pytest.mark.parametrize('status',[400,401,403,404,408,409,501])
+    def test_nontransient_http_stops_without_retry(monkeypatch,tmp_path,status):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,_=install_transport(monkeypatch,controller,[status,response()])
+        instance=CompatibleClient(configuration(),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+        assert len(calls)==1 and sleeps==[]
+        assert instance.stop_required and instance.usage_unknown and state(controller)['stop']
+        assert len(state(controller)['pending'])==1
+>       assert_attempt_log(instance,1)
+
+tests/validation/test_p5e_retries.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+instance = <qi_harness.client.CompatibleClient object at 0x78b068369190>
+expected = 1
+
+    def assert_attempt_log(instance,expected):
+        events=[event for event in instance.events if 'reservation_id' in event]
+>       assert len(events)==expected, 'every dispatched attempt needs durable reservation binding'
+E       AssertionError: every dispatched attempt needs durable reservation binding
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/validation/test_p5e_retries.py:64: AssertionError
+_______________ test_nontransient_http_stops_without_retry[408] ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b0683394f0>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_nontransient_http_stops_w4')
+status = 408
+
+    @pytest.mark.parametrize('status',[400,401,403,404,408,409,501])
+    def test_nontransient_http_stops_without_retry(monkeypatch,tmp_path,status):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,_=install_transport(monkeypatch,controller,[status,response()])
+        instance=CompatibleClient(configuration(),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+        assert len(calls)==1 and sleeps==[]
+        assert instance.stop_required and instance.usage_unknown and state(controller)['stop']
+        assert len(state(controller)['pending'])==1
+>       assert_attempt_log(instance,1)
+
+tests/validation/test_p5e_retries.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+instance = <qi_harness.client.CompatibleClient object at 0x78b06837a620>
+expected = 1
+
+    def assert_attempt_log(instance,expected):
+        events=[event for event in instance.events if 'reservation_id' in event]
+>       assert len(events)==expected, 'every dispatched attempt needs durable reservation binding'
+E       AssertionError: every dispatched attempt needs durable reservation binding
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/validation/test_p5e_retries.py:64: AssertionError
+_______________ test_nontransient_http_stops_without_retry[409] ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b069450e60>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_nontransient_http_stops_w5')
+status = 409
+
+    @pytest.mark.parametrize('status',[400,401,403,404,408,409,501])
+    def test_nontransient_http_stops_without_retry(monkeypatch,tmp_path,status):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,_=install_transport(monkeypatch,controller,[status,response()])
+        instance=CompatibleClient(configuration(),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+        assert len(calls)==1 and sleeps==[]
+        assert instance.stop_required and instance.usage_unknown and state(controller)['stop']
+        assert len(state(controller)['pending'])==1
+>       assert_attempt_log(instance,1)
+
+tests/validation/test_p5e_retries.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+instance = <qi_harness.client.CompatibleClient object at 0x78b068374260>
+expected = 1
+
+    def assert_attempt_log(instance,expected):
+        events=[event for event in instance.events if 'reservation_id' in event]
+>       assert len(events)==expected, 'every dispatched attempt needs durable reservation binding'
+E       AssertionError: every dispatched attempt needs durable reservation binding
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/validation/test_p5e_retries.py:64: AssertionError
+_______________ test_nontransient_http_stops_without_retry[501] ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b0682b6350>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_nontransient_http_stops_w6')
+status = 501
+
+    @pytest.mark.parametrize('status',[400,401,403,404,408,409,501])
+    def test_nontransient_http_stops_without_retry(monkeypatch,tmp_path,status):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,_=install_transport(monkeypatch,controller,[status,response()])
+        instance=CompatibleClient(configuration(),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+        assert len(calls)==1 and sleeps==[]
+        assert instance.stop_required and instance.usage_unknown and state(controller)['stop']
+        assert len(state(controller)['pending'])==1
+>       assert_attempt_log(instance,1)
+
+tests/validation/test_p5e_retries.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+instance = <qi_harness.client.CompatibleClient object at 0x78b06833a5d0>
+expected = 1
+
+    def assert_attempt_log(instance,expected):
+        events=[event for event in instance.events if 'reservation_id' in event]
+>       assert len(events)==expected, 'every dispatched attempt needs durable reservation binding'
+E       AssertionError: every dispatched attempt needs durable reservation binding
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/validation/test_p5e_retries.py:64: AssertionError
+________ test_generic_transport_errors_are_not_timeout_retries[error0] _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b0682b5b50>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_generic_transport_errors_0')
+error = URLError('synthetic connection reset')
+
+    @pytest.mark.parametrize('error',[URLError('synthetic connection reset'),
+                                    OSError('synthetic non-timeout transport error')])
+    def test_generic_transport_errors_are_not_timeout_retries(monkeypatch,tmp_path,error):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,_=install_transport(monkeypatch,controller,[error,response()])
+        instance=CompatibleClient(configuration(),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+        assert len(calls)==1 and sleeps==[]
+        assert state(controller)['stop'] and instance.stop_required
+>       assert_attempt_log(instance,1)
+
+tests/validation/test_p5e_retries.py:154: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+instance = <qi_harness.client.CompatibleClient object at 0x78b06833b110>
+expected = 1
+
+    def assert_attempt_log(instance,expected):
+        events=[event for event in instance.events if 'reservation_id' in event]
+>       assert len(events)==expected, 'every dispatched attempt needs durable reservation binding'
+E       AssertionError: every dispatched attempt needs durable reservation binding
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/validation/test_p5e_retries.py:64: AssertionError
+________ test_generic_transport_errors_are_not_timeout_retries[error1] _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b068219da0>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_generic_transport_errors_1')
+error = OSError('synthetic non-timeout transport error')
+
+    @pytest.mark.parametrize('error',[URLError('synthetic connection reset'),
+                                    OSError('synthetic non-timeout transport error')])
+    def test_generic_transport_errors_are_not_timeout_retries(monkeypatch,tmp_path,error):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,_=install_transport(monkeypatch,controller,[error,response()])
+        instance=CompatibleClient(configuration(),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+        assert len(calls)==1 and sleeps==[]
+        assert state(controller)['stop'] and instance.stop_required
+>       assert_attempt_log(instance,1)
+
+tests/validation/test_p5e_retries.py:154: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+instance = <qi_harness.client.CompatibleClient object at 0x78b0682223c0>
+expected = 1
+
+    def assert_attempt_log(instance,expected):
+        events=[event for event in instance.events if 'reservation_id' in event]
+>       assert len(events)==expected, 'every dispatched attempt needs durable reservation binding'
+E       AssertionError: every dispatched attempt needs durable reservation binding
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/validation/test_p5e_retries.py:64: AssertionError
+_______ test_response_contract_failures_are_never_retried[missing_usage] _______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b06821a4a0>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_response_contract_failure0')
+kind = 'missing_usage'
+
+    @pytest.mark.parametrize('kind',['missing_usage','invalid_json','bad_tool_schema'])
+    def test_response_contract_failures_are_never_retried(monkeypatch,tmp_path,kind):
+        from qi_harness.client import CompatibleClient
+        payload=response()
+        if kind=='missing_usage':del payload['usage']['completion_tokens_details']
+        elif kind=='invalid_json':payload=b'not-json'
+        else:payload['choices'][0]['message']['tool_calls']=[{
+            'id':'bad','function':{'name':'synthetic_tool','arguments':'[1]'}}]
+        controller=budget(tmp_path)
+        calls,sleeps,_=install_transport(monkeypatch,controller,[payload,response()])
+        instance=CompatibleClient(configuration(),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+        assert len(calls)==1 and sleeps==[] and instance.stop_required
+>       assert_attempt_log(instance,1)
+
+tests/validation/test_p5e_retries.py:170: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+instance = <qi_harness.client.CompatibleClient object at 0x78b068398b50>
+expected = 1
+
+    def assert_attempt_log(instance,expected):
+        events=[event for event in instance.events if 'reservation_id' in event]
+>       assert len(events)==expected, 'every dispatched attempt needs durable reservation binding'
+E       AssertionError: every dispatched attempt needs durable reservation binding
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/validation/test_p5e_retries.py:64: AssertionError
+_______ test_response_contract_failures_are_never_retried[invalid_json] ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b06821ab30>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_response_contract_failure1')
+kind = 'invalid_json'
+
+    @pytest.mark.parametrize('kind',['missing_usage','invalid_json','bad_tool_schema'])
+    def test_response_contract_failures_are_never_retried(monkeypatch,tmp_path,kind):
+        from qi_harness.client import CompatibleClient
+        payload=response()
+        if kind=='missing_usage':del payload['usage']['completion_tokens_details']
+        elif kind=='invalid_json':payload=b'not-json'
+        else:payload['choices'][0]['message']['tool_calls']=[{
+            'id':'bad','function':{'name':'synthetic_tool','arguments':'[1]'}}]
+        controller=budget(tmp_path)
+        calls,sleeps,_=install_transport(monkeypatch,controller,[payload,response()])
+        instance=CompatibleClient(configuration(),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+        assert len(calls)==1 and sleeps==[] and instance.stop_required
+>       assert_attempt_log(instance,1)
+
+tests/validation/test_p5e_retries.py:170: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+instance = <qi_harness.client.CompatibleClient object at 0x78b069497850>
+expected = 1
+
+    def assert_attempt_log(instance,expected):
+        events=[event for event in instance.events if 'reservation_id' in event]
+>       assert len(events)==expected, 'every dispatched attempt needs durable reservation binding'
+E       AssertionError: every dispatched attempt needs durable reservation binding
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/validation/test_p5e_retries.py:64: AssertionError
+______ test_response_contract_failures_are_never_retried[bad_tool_schema] ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b06821b5b0>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_response_contract_failure2')
+kind = 'bad_tool_schema'
+
+    @pytest.mark.parametrize('kind',['missing_usage','invalid_json','bad_tool_schema'])
+    def test_response_contract_failures_are_never_retried(monkeypatch,tmp_path,kind):
+        from qi_harness.client import CompatibleClient
+        payload=response()
+        if kind=='missing_usage':del payload['usage']['completion_tokens_details']
+        elif kind=='invalid_json':payload=b'not-json'
+        else:payload['choices'][0]['message']['tool_calls']=[{
+            'id':'bad','function':{'name':'synthetic_tool','arguments':'[1]'}}]
+        controller=budget(tmp_path)
+        calls,sleeps,_=install_transport(monkeypatch,controller,[payload,response()])
+        instance=CompatibleClient(configuration(),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+        assert len(calls)==1 and sleeps==[] and instance.stop_required
+>       assert_attempt_log(instance,1)
+
+tests/validation/test_p5e_retries.py:170: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+instance = <qi_harness.client.CompatibleClient object at 0x78b0682db950>
+expected = 1
+
+    def assert_attempt_log(instance,expected):
+        events=[event for event in instance.events if 'reservation_id' in event]
+>       assert len(events)==expected, 'every dispatched attempt needs durable reservation binding'
+E       AssertionError: every dispatched attempt needs durable reservation binding
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/validation/test_p5e_retries.py:64: AssertionError
+____ test_retained_transient_commitments_still_count_toward_eighty_percent _____
+
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_retained_transient_commit0')
+
+    def test_retained_transient_commitments_still_count_toward_eighty_percent(tmp_path):
+        controller=budget(tmp_path)
+        reservation=controller.reserve('gpt-6-sol',0,300000)  # $3 below the $4 stop.
+>       controller.retain_transient(reservation)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'BudgetController' object has no attribute 'retain_transient'
+
+tests/validation/test_p5e_retries.py:188: AttributeError
+___________ test_transient_retention_never_clears_an_unrelated_latch ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_transient_retention_never0')
+
+    def test_transient_retention_never_clears_an_unrelated_latch(tmp_path):
+        controller=budget(tmp_path)
+        reservation=controller.reserve('gpt-6-luna',100,100)
+        with controller._locked() as saved:saved['stop']=True
+>       controller.retain_transient(reservation)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'BudgetController' object has no attribute 'retain_transient'
+
+tests/validation/test_p5e_retries.py:200: AttributeError
+_______ test_repeated_network_timeouts_stop_after_two_retries[timeout0] ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b06821bd90>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_repeated_network_timeouts0')
+timeout = TimeoutError('synthetic bounded timeout')
+
+    @pytest.mark.parametrize('timeout',[TimeoutError('synthetic bounded timeout'),
+                                      URLError(TimeoutError('synthetic bounded nested timeout'))])
+    def test_repeated_network_timeouts_stop_after_two_retries(monkeypatch,tmp_path,timeout):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,_=install_transport(monkeypatch,controller,[timeout]*4)
+        instance=CompatibleClient(configuration(),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+>       assert len(calls)==3 and sleeps==[1,2]
+E       AssertionError: assert (1 == 3)
+E        +  where 1 = len([{'max_completion_tokens': 2048, 'messages': [], 'model': 'gpt-6-luna', 'reasoning_effort': 'none', ...}])
+
+tests/validation/test_p5e_retries.py:213: AssertionError
+_______ test_repeated_network_timeouts_stop_after_two_retries[timeout1] ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b068245390>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_repeated_network_timeouts1')
+timeout = URLError(TimeoutError('synthetic bounded nested timeout'))
+
+    @pytest.mark.parametrize('timeout',[TimeoutError('synthetic bounded timeout'),
+                                      URLError(TimeoutError('synthetic bounded nested timeout'))])
+    def test_repeated_network_timeouts_stop_after_two_retries(monkeypatch,tmp_path,timeout):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,_=install_transport(monkeypatch,controller,[timeout]*4)
+        instance=CompatibleClient(configuration(),controller)
+        with pytest.raises(RuntimeError):invoke(instance)
+>       assert len(calls)==3 and sleeps==[1,2]
+E       AssertionError: assert (1 == 3)
+E        +  where 1 = len([{'max_completion_tokens': 2048, 'messages': [], 'model': 'gpt-6-luna', 'reasoning_effort': 'none', ...}])
+
+tests/validation/test_p5e_retries.py:213: AssertionError
+______ test_retry_refuses_second_dispatch_when_retained_bound_reaches_cap ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78b068245780>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-22/test_retry_refuses_second_disp0')
+
+    def test_retry_refuses_second_dispatch_when_retained_bound_reaches_cap(monkeypatch,tmp_path):
+        from qi_harness.client import CompatibleClient
+        controller=budget(tmp_path)
+        calls,sleeps,_=install_transport(monkeypatch,controller,[429,response()])
+        instance=CompatibleClient(configuration(model='gpt-6-sol'),controller)
+        # First bound is just over $3; two such commitments exceed the fixed $4
+        # per-model 80-percent stop. No second paid attempt may be dispatched.
+        with pytest.raises(RuntimeError):
+            asyncio.run(instance.complete([],TOOLS,max_completion_tokens=300000))
+>       assert len(calls)==1 and sleeps==[1]
+E       AssertionError: assert (1 == 1 and [] == [1]
+E        +  where 1 = len([{'max_completion_tokens': 300000, 'messages': [], 'model': 'gpt-6-sol', 'reasoning_effort': 'none', ...}])
+E         
+E         Right contains one more item: 1
+E         Use -v to get more diff)
+
+tests/validation/test_p5e_retries.py:227: AssertionError
+=========================== short test summary info ============================
+FAILED tests/validation/test_p5e_retries.py::test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-luna-429]
+FAILED tests/validation/test_p5e_retries.py::test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-luna-500]
+FAILED tests/validation/test_p5e_retries.py::test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-luna-502]
+FAILED tests/validation/test_p5e_retries.py::test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-luna-503]
+FAILED tests/validation/test_p5e_retries.py::test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-luna-504]
+FAILED tests/validation/test_p5e_retries.py::test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-sol-429]
+FAILED tests/validation/test_p5e_retries.py::test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-sol-500]
+FAILED tests/validation/test_p5e_retries.py::test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-sol-502]
+FAILED tests/validation/test_p5e_retries.py::test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-sol-503]
+FAILED tests/validation/test_p5e_retries.py::test_transient_http_is_bounded_to_three_reserved_attempts[gpt-6-sol-504]
+FAILED tests/validation/test_p5e_retries.py::test_network_timeouts_retry_with_uncertainty_retained[timeout0]
+FAILED tests/validation/test_p5e_retries.py::test_network_timeouts_retry_with_uncertainty_retained[timeout1]
+FAILED tests/validation/test_p5e_retries.py::test_successful_retry_prices_only_returned_usage_and_keeps_failed_bound
+FAILED tests/validation/test_p5e_retries.py::test_nontransient_http_stops_without_retry[400]
+FAILED tests/validation/test_p5e_retries.py::test_nontransient_http_stops_without_retry[401]
+FAILED tests/validation/test_p5e_retries.py::test_nontransient_http_stops_without_retry[403]
+FAILED tests/validation/test_p5e_retries.py::test_nontransient_http_stops_without_retry[404]
+FAILED tests/validation/test_p5e_retries.py::test_nontransient_http_stops_without_retry[408]
+FAILED tests/validation/test_p5e_retries.py::test_nontransient_http_stops_without_retry[409]
+FAILED tests/validation/test_p5e_retries.py::test_nontransient_http_stops_without_retry[501]
+FAILED tests/validation/test_p5e_retries.py::test_generic_transport_errors_are_not_timeout_retries[error0]
+FAILED tests/validation/test_p5e_retries.py::test_generic_transport_errors_are_not_timeout_retries[error1]
+FAILED tests/validation/test_p5e_retries.py::test_response_contract_failures_are_never_retried[missing_usage]
+FAILED tests/validation/test_p5e_retries.py::test_response_contract_failures_are_never_retried[invalid_json]
+FAILED tests/validation/test_p5e_retries.py::test_response_contract_failures_are_never_retried[bad_tool_schema]
+FAILED tests/validation/test_p5e_retries.py::test_retained_transient_commitments_still_count_toward_eighty_percent
+FAILED tests/validation/test_p5e_retries.py::test_transient_retention_never_clears_an_unrelated_latch
+FAILED tests/validation/test_p5e_retries.py::test_repeated_network_timeouts_stop_after_two_retries[timeout0]
+FAILED tests/validation/test_p5e_retries.py::test_repeated_network_timeouts_stop_after_two_retries[timeout1]
+FAILED tests/validation/test_p5e_retries.py::test_retry_refuses_second_dispatch_when_retained_bound_reaches_cap
+30 failed, 1 passed in 2.40s

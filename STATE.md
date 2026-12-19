@@ -1,1 +1,1 @@
-current_phase: M2 packaging complete, awaiting owner; local main merge and generated documentation validated; 865 tests passed, 38 skipped; spend0; no push; owner scan then git push origin main
+current_phase: P5c stopped at first smoke HTTP 400; 1 luna attempt, 0 sol, 0 pilot; no usage, $0 settled and $0.001728 unresolved reservation; budget stop retained; awaiting owner; no push

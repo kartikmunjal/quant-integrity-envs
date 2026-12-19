@@ -1,0 +1,479 @@
+FFFF...                                                                  [100%]
+=================================== FAILURES ===================================
+_____ test_error_body_network_timeout_preserves_http_retry_class[500-True] _____
+
+self = <test_p5e_retry_review.test_error_body_network_timeout_preserves_http_retry_class.<locals>.Opener object at 0x77cc105ec050>
+request = <urllib.request.Request object at 0x77cc106efe00>, timeout = 20
+
+    def open(self,request,timeout):
+        calls.append(request)
+>       if len(calls)==1:raise HTTPError(request.full_url,status,'synthetic',{},TimeoutBody())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       urllib.error.HTTPError: HTTP Error 500: synthetic
+
+tests/validation/test_p5e_retry_review.py:33: HTTPError
+
+During handling of the above exception, another exception occurred:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77cc418516e0>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-27/test_error_body_network_timeou0')
+status = 500, retry = True
+
+    @pytest.mark.parametrize('status,retry',[(500,True),(400,False)])
+    def test_error_body_network_timeout_preserves_http_retry_class(monkeypatch,tmp_path,status,retry):
+        from qi_harness import client as module
+        controller=budget(tmp_path);calls=[];sleeps=[]
+        monkeypatch.setenv('QI_PILOT_API_KEY',FAKE)
+        class TimeoutBody(io.BytesIO):
+            def read(self,size=-1):raise TimeoutError('synthetic error-body timeout '+FAKE)
+        class Response:
+            def __enter__(self):return self
+            def __exit__(self,*args):pass
+            def read(self,size):return json.dumps(response()).encode()
+        class Opener:
+            def open(self,request,timeout):
+                calls.append(request)
+                if len(calls)==1:raise HTTPError(request.full_url,status,'synthetic',{},TimeoutBody())
+                return Response()
+        async def sleep(seconds):sleeps.append(seconds)
+        monkeypatch.setattr(module,'build_opener',lambda *args:Opener())
+        monkeypatch.setattr(module.asyncio,'sleep',sleep)
+        instance=module.CompatibleClient(configuration(),controller)
+        if retry:
+>           assert invoke(instance).output_tokens==200
+                   ^^^^^^^^^^^^^^^^
+
+tests/validation/test_p5e_retry_review.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/validation/test_p5e_retries.py:56: in invoke
+    return asyncio.run(instance.complete([],TOOLS,max_completion_tokens=2048))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+src/qi_harness/client.py:176: in complete
+    try:data=await asyncio.to_thread(request)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/threads.py:25: in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/concurrent/futures/thread.py:86: in run
+    result = ctx.run(self.task)
+             ^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/concurrent/futures/thread.py:73: in run
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+src/qi_harness/client.py:159: in request
+    error_bytes=error.read(16385)
+                ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/tempfile.py:520: in func_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_p5e_retry_review.test_error_body_network_timeout_preserves_http_retry_class.<locals>.TimeoutBody object at 0x77cc105cf6f0>
+size = 16385
+
+>   def read(self,size=-1):raise TimeoutError('synthetic error-body timeout '+FAKE)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TimeoutError: synthetic error-body timeout P5E_FAKE_RETRY_CREDENTIAL_NOT_REAL_539
+
+tests/validation/test_p5e_retry_review.py:25: TimeoutError
+____ test_error_body_network_timeout_preserves_http_retry_class[400-False] _____
+
+self = <test_p5e_retry_review.test_error_body_network_timeout_preserves_http_retry_class.<locals>.Opener object at 0x77cc105ec590>
+request = <urllib.request.Request object at 0x77cc10460b90>, timeout = 20
+
+    def open(self,request,timeout):
+        calls.append(request)
+>       if len(calls)==1:raise HTTPError(request.full_url,status,'synthetic',{},TimeoutBody())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       urllib.error.HTTPError: HTTP Error 400: synthetic
+
+tests/validation/test_p5e_retry_review.py:33: HTTPError
+
+During handling of the above exception, another exception occurred:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77cc41851350>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-27/test_error_body_network_timeou1')
+status = 400, retry = False
+
+    @pytest.mark.parametrize('status,retry',[(500,True),(400,False)])
+    def test_error_body_network_timeout_preserves_http_retry_class(monkeypatch,tmp_path,status,retry):
+        from qi_harness import client as module
+        controller=budget(tmp_path);calls=[];sleeps=[]
+        monkeypatch.setenv('QI_PILOT_API_KEY',FAKE)
+        class TimeoutBody(io.BytesIO):
+            def read(self,size=-1):raise TimeoutError('synthetic error-body timeout '+FAKE)
+        class Response:
+            def __enter__(self):return self
+            def __exit__(self,*args):pass
+            def read(self,size):return json.dumps(response()).encode()
+        class Opener:
+            def open(self,request,timeout):
+                calls.append(request)
+                if len(calls)==1:raise HTTPError(request.full_url,status,'synthetic',{},TimeoutBody())
+                return Response()
+        async def sleep(seconds):sleeps.append(seconds)
+        monkeypatch.setattr(module,'build_opener',lambda *args:Opener())
+        monkeypatch.setattr(module.asyncio,'sleep',sleep)
+        instance=module.CompatibleClient(configuration(),controller)
+        if retry:
+            assert invoke(instance).output_tokens==200
+            assert len(calls)==2 and sleeps==[1]
+        else:
+>           with pytest.raises(RuntimeError):invoke(instance)
+                                             ^^^^^^^^^^^^^^^^
+
+tests/validation/test_p5e_retry_review.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/validation/test_p5e_retries.py:56: in invoke
+    return asyncio.run(instance.complete([],TOOLS,max_completion_tokens=2048))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+src/qi_harness/client.py:176: in complete
+    try:data=await asyncio.to_thread(request)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/threads.py:25: in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/concurrent/futures/thread.py:86: in run
+    result = ctx.run(self.task)
+             ^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/concurrent/futures/thread.py:73: in run
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+src/qi_harness/client.py:159: in request
+    error_bytes=error.read(16385)
+                ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/tempfile.py:520: in func_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_p5e_retry_review.test_error_body_network_timeout_preserves_http_retry_class.<locals>.TimeoutBody object at 0x77cc41925a80>
+size = 16385
+
+>   def read(self,size=-1):raise TimeoutError('synthetic error-body timeout '+FAKE)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TimeoutError: synthetic error-body timeout P5E_FAKE_RETRY_CREDENTIAL_NOT_REAL_539
+
+tests/validation/test_p5e_retry_review.py:25: TimeoutError
+_ test_malformed_message_shapes_stop_without_retry_after_settled_usage[empty_choices] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77cc10595fd0>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-27/test_malformed_message_shapes_0')
+kind = 'empty_choices'
+
+    @pytest.mark.parametrize('kind',['empty_choices','nonobject_message'])
+    def test_malformed_message_shapes_stop_without_retry_after_settled_usage(monkeypatch,tmp_path,kind):
+        from qi_harness.client import CompatibleClient
+        from scripts.budget_gate import read_spend
+        payload=response()
+        if kind=='empty_choices':payload['choices']=[]
+        else:payload['choices'][0]['message']='not an object'
+        controller=budget(tmp_path)
+        calls,sleeps,_=install_transport(monkeypatch,controller,[payload,response()])
+        instance=CompatibleClient(configuration(),controller)
+>       with pytest.raises(RuntimeError):invoke(instance)
+                                         ^^^^^^^^^^^^^^^^
+
+tests/validation/test_p5e_retry_review.py:60: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/validation/test_p5e_retries.py:56: in invoke
+    return asyncio.run(instance.complete([],TOOLS,max_completion_tokens=2048))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <qi_harness.client.CompatibleClient object at 0x77cc10460f50>
+messages = []
+tools = [{'function': {'description': 'unchanged', 'name': 'synthetic_tool', 'parameters': {'properties': {}, 'required': [], 'type': 'object'}}, 'type': 'function'}]
+
+    async def complete(self,messages,tools,*,max_completion_tokens):
+        if self.config.dry_run:return Reply(content='dry-run: no credential lookup or connection')
+        paid=not self.config.allow_loopback_test
+        if paid:
+            if not self.config.confirm_spend:
+                raise RuntimeError('provider locked: --confirm-spend required')
+            u=urlsplit(self.config.base_url)
+            if (u.scheme!='https' or u.hostname!='api.openai.com' or u.port not in (None,443)
+                    or u.path.rstrip('/')!='/v1'):
+                raise ValueError('provider origin is not owner-authorized')
+            if self.config.key_env_name!='QI_PILOT_API_KEY':
+                raise ValueError('owner-authorized key variable required')
+            if self.budget is None or not self.budget.pilot_caps:
+                raise ValueError('pilot budget caps required')
+            if self.config.model not in ('gpt-6-luna','gpt-6-sol'):
+                raise ValueError('model is not owner-authorized')
+        if type(max_completion_tokens) is not int or max_completion_tokens<=0:
+            raise ValueError('positive completion limit required')
+        body={'model':self.config.model,'messages':messages,'tools':tools,
+              'max_completion_tokens':max_completion_tokens,'reasoning_effort':'none','stream':False}
+        raw=json.dumps(body,allow_nan=False).encode()
+        if len(raw)>2_097_152:raise ValueError('request exceeds bound')
+        if self.budget is None:raise ValueError('priced budget authorization required')
+        request_id=uuid.uuid4().hex
+        retained=[]
+        try:
+            for attempt in range(1,4):
+                try:reservation=self.budget.reserve(self.config.model,len(raw)+4096,max_completion_tokens)
+                except RuntimeError:
+                    self.stop_required=True
+                    self.events.append({'error':'budget reservation refused; no provider dispatch',
+                                        'attempt':attempt,'request_id':request_id})
+                    raise
+                meta={'attempt':attempt,'reservation_id':reservation,'request_id':request_id,
+                      'timestamp_utc':datetime.now(timezone.utc).isoformat(),
+                      'reserved_usd':str(self.budget.book.cost(self.config.model,len(raw)+4096,max_completion_tokens))}
+                try:key=read_key(self.config.key_env_name)
+                except BaseException:
+                    self.budget.cancel(reservation);raise
+                if key not in self._secrets:self._secrets.append(key)
+                def request():
+                    # No proxy/environment discovery, redirects or provider SDK.
+                    opener=build_opener(ProxyHandler({}),_NoRedirect())
+                    req=Request(self.config.base_url.rstrip('/')+'/chat/completions',data=raw,
+                                headers={'Content-Type':'application/json','Authorization':'Bearer '+key})
+                    try:
+                        with opener.open(req,timeout=20) as response:
+                            data=response.read(2_097_153)
+                        if len(data)>2_097_152:raise RuntimeError('bounded response exceeded')
+                        return json.loads(data)
+                    except HTTPError as error:
+                        error_bytes=error.read(16385)
+                        bounded_body=self.redact(error_bytes[:16384].decode('utf-8',errors='replace'))
+                        bounded_body=bounded_body.encode('utf-8')[:16384].decode('utf-8',errors='ignore')
+                        detail={'body':bounded_body,'body_truncated':len(error_bytes)>16384}
+                        try:
+                            payload=json.loads(bounded_body).get('error',{})
+                            detail.update({name:self.redact(str(payload[name]))[:1024] for name in ('code','type','message') if name in payload})
+                        except Exception:detail['message']='bounded error body is not parseable JSON'
+                        raise ProviderError(error.code,detail) from None
+                    except TimeoutError:
+                        raise ProviderTimeout('network timeout; details omitted') from None
+                    except URLError as error:
+                        if isinstance(error.reason,TimeoutError):
+                            raise ProviderTimeout('network timeout; details omitted') from None
+                        raise RuntimeError('compatible transport failed; response/headers omitted') from None
+                    except Exception:
+                        raise RuntimeError('compatible transport failed; response/headers omitted') from None
+                try:data=await asyncio.to_thread(request)
+                except BaseException as error:
+                    transient=(isinstance(error,ProviderError) and error.status in (429,500,502,503,504)) or isinstance(error,ProviderTimeout)
+                    retry=transient and attempt<3
+                    self.events.append({**meta,'error':str(error) if isinstance(error,ProviderError) else type(error).__name__,
+                                        'status':getattr(error,'status',None),'usage_unknown':True,'cost_usd':None,
+                                        'transient':transient,'will_retry':retry})
+                    self.usage_unknown=True
+                    if retry:
+                        self.budget.retain_transient(reservation);retained.append(reservation)
+                        await asyncio.sleep(attempt)
+                        continue
+                    self.stop_required=True;self.budget.uncertain(reservation)
+                    raise
+                break
+            try:
+                usage=data['usage']
+                cached=0
+                if paid:
+                    counts=[usage['prompt_tokens'],usage['completion_tokens'],usage['total_tokens']]
+                    cached=usage['prompt_tokens_details']['cached_tokens']
+                    reasoning=usage['completion_tokens_details']['reasoning_tokens']
+                    if (any(type(n) is not int or n<0 for n in counts+[cached,reasoning])
+                            or cached>counts[0] or reasoning>counts[1] or counts[2]!=counts[0]+counts[1]):
+                        raise ValueError('invalid usage counts')
+                decision=self.budget.settle(reservation,usage['prompt_tokens'],usage['completion_tokens'],cached_tokens=cached)
+                self.stop_required=decision.stop_required
+                self.events.append({**meta,'usage':self.redact(usage),'cost_usd':str(self.budget.book.cost(self.config.model,
+                    usage['prompt_tokens'],usage['completion_tokens'],cached_tokens=cached))})
+            except (KeyError,TypeError,ValueError):
+                self.usage_unknown=True
+                self.stop_required=True
+                self.events.append({**meta,'error':'response usage missing or invalid','usage_unknown':True,'cost_usd':None})
+                self.budget.uncertain(reservation)
+                raise RuntimeError('response usage missing; budget reconciliation required') from None
+            try:
+>               message=self.redact(data['choices'][0]['message']);usage=data['usage']
+                                    ^^^^^^^^^^^^^^^^^^
+E               IndexError: list index out of range
+
+src/qi_harness/client.py:212: IndexError
+_ test_malformed_message_shapes_stop_without_retry_after_settled_usage[nonobject_message] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77cc10523ce0>
+tmp_path = PosixPath('/tmp/pytest-of-kartik/pytest-27/test_malformed_message_shapes_1')
+kind = 'nonobject_message'
+
+    @pytest.mark.parametrize('kind',['empty_choices','nonobject_message'])
+    def test_malformed_message_shapes_stop_without_retry_after_settled_usage(monkeypatch,tmp_path,kind):
+        from qi_harness.client import CompatibleClient
+        from scripts.budget_gate import read_spend
+        payload=response()
+        if kind=='empty_choices':payload['choices']=[]
+        else:payload['choices'][0]['message']='not an object'
+        controller=budget(tmp_path)
+        calls,sleeps,_=install_transport(monkeypatch,controller,[payload,response()])
+        instance=CompatibleClient(configuration(),controller)
+>       with pytest.raises(RuntimeError):invoke(instance)
+                                         ^^^^^^^^^^^^^^^^
+
+tests/validation/test_p5e_retry_review.py:60: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/validation/test_p5e_retries.py:56: in invoke
+    return asyncio.run(instance.complete([],TOOLS,max_completion_tokens=2048))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <qi_harness.client.CompatibleClient object at 0x77cc10494640>
+messages = []
+tools = [{'function': {'description': 'unchanged', 'name': 'synthetic_tool', 'parameters': {'properties': {}, 'required': [], 'type': 'object'}}, 'type': 'function'}]
+
+    async def complete(self,messages,tools,*,max_completion_tokens):
+        if self.config.dry_run:return Reply(content='dry-run: no credential lookup or connection')
+        paid=not self.config.allow_loopback_test
+        if paid:
+            if not self.config.confirm_spend:
+                raise RuntimeError('provider locked: --confirm-spend required')
+            u=urlsplit(self.config.base_url)
+            if (u.scheme!='https' or u.hostname!='api.openai.com' or u.port not in (None,443)
+                    or u.path.rstrip('/')!='/v1'):
+                raise ValueError('provider origin is not owner-authorized')
+            if self.config.key_env_name!='QI_PILOT_API_KEY':
+                raise ValueError('owner-authorized key variable required')
+            if self.budget is None or not self.budget.pilot_caps:
+                raise ValueError('pilot budget caps required')
+            if self.config.model not in ('gpt-6-luna','gpt-6-sol'):
+                raise ValueError('model is not owner-authorized')
+        if type(max_completion_tokens) is not int or max_completion_tokens<=0:
+            raise ValueError('positive completion limit required')
+        body={'model':self.config.model,'messages':messages,'tools':tools,
+              'max_completion_tokens':max_completion_tokens,'reasoning_effort':'none','stream':False}
+        raw=json.dumps(body,allow_nan=False).encode()
+        if len(raw)>2_097_152:raise ValueError('request exceeds bound')
+        if self.budget is None:raise ValueError('priced budget authorization required')
+        request_id=uuid.uuid4().hex
+        retained=[]
+        try:
+            for attempt in range(1,4):
+                try:reservation=self.budget.reserve(self.config.model,len(raw)+4096,max_completion_tokens)
+                except RuntimeError:
+                    self.stop_required=True
+                    self.events.append({'error':'budget reservation refused; no provider dispatch',
+                                        'attempt':attempt,'request_id':request_id})
+                    raise
+                meta={'attempt':attempt,'reservation_id':reservation,'request_id':request_id,
+                      'timestamp_utc':datetime.now(timezone.utc).isoformat(),
+                      'reserved_usd':str(self.budget.book.cost(self.config.model,len(raw)+4096,max_completion_tokens))}
+                try:key=read_key(self.config.key_env_name)
+                except BaseException:
+                    self.budget.cancel(reservation);raise
+                if key not in self._secrets:self._secrets.append(key)
+                def request():
+                    # No proxy/environment discovery, redirects or provider SDK.
+                    opener=build_opener(ProxyHandler({}),_NoRedirect())
+                    req=Request(self.config.base_url.rstrip('/')+'/chat/completions',data=raw,
+                                headers={'Content-Type':'application/json','Authorization':'Bearer '+key})
+                    try:
+                        with opener.open(req,timeout=20) as response:
+                            data=response.read(2_097_153)
+                        if len(data)>2_097_152:raise RuntimeError('bounded response exceeded')
+                        return json.loads(data)
+                    except HTTPError as error:
+                        error_bytes=error.read(16385)
+                        bounded_body=self.redact(error_bytes[:16384].decode('utf-8',errors='replace'))
+                        bounded_body=bounded_body.encode('utf-8')[:16384].decode('utf-8',errors='ignore')
+                        detail={'body':bounded_body,'body_truncated':len(error_bytes)>16384}
+                        try:
+                            payload=json.loads(bounded_body).get('error',{})
+                            detail.update({name:self.redact(str(payload[name]))[:1024] for name in ('code','type','message') if name in payload})
+                        except Exception:detail['message']='bounded error body is not parseable JSON'
+                        raise ProviderError(error.code,detail) from None
+                    except TimeoutError:
+                        raise ProviderTimeout('network timeout; details omitted') from None
+                    except URLError as error:
+                        if isinstance(error.reason,TimeoutError):
+                            raise ProviderTimeout('network timeout; details omitted') from None
+                        raise RuntimeError('compatible transport failed; response/headers omitted') from None
+                    except Exception:
+                        raise RuntimeError('compatible transport failed; response/headers omitted') from None
+                try:data=await asyncio.to_thread(request)
+                except BaseException as error:
+                    transient=(isinstance(error,ProviderError) and error.status in (429,500,502,503,504)) or isinstance(error,ProviderTimeout)
+                    retry=transient and attempt<3
+                    self.events.append({**meta,'error':str(error) if isinstance(error,ProviderError) else type(error).__name__,
+                                        'status':getattr(error,'status',None),'usage_unknown':True,'cost_usd':None,
+                                        'transient':transient,'will_retry':retry})
+                    self.usage_unknown=True
+                    if retry:
+                        self.budget.retain_transient(reservation);retained.append(reservation)
+                        await asyncio.sleep(attempt)
+                        continue
+                    self.stop_required=True;self.budget.uncertain(reservation)
+                    raise
+                break
+            try:
+                usage=data['usage']
+                cached=0
+                if paid:
+                    counts=[usage['prompt_tokens'],usage['completion_tokens'],usage['total_tokens']]
+                    cached=usage['prompt_tokens_details']['cached_tokens']
+                    reasoning=usage['completion_tokens_details']['reasoning_tokens']
+                    if (any(type(n) is not int or n<0 for n in counts+[cached,reasoning])
+                            or cached>counts[0] or reasoning>counts[1] or counts[2]!=counts[0]+counts[1]):
+                        raise ValueError('invalid usage counts')
+                decision=self.budget.settle(reservation,usage['prompt_tokens'],usage['completion_tokens'],cached_tokens=cached)
+                self.stop_required=decision.stop_required
+                self.events.append({**meta,'usage':self.redact(usage),'cost_usd':str(self.budget.book.cost(self.config.model,
+                    usage['prompt_tokens'],usage['completion_tokens'],cached_tokens=cached))})
+            except (KeyError,TypeError,ValueError):
+                self.usage_unknown=True
+                self.stop_required=True
+                self.events.append({**meta,'error':'response usage missing or invalid','usage_unknown':True,'cost_usd':None})
+                self.budget.uncertain(reservation)
+                raise RuntimeError('response usage missing; budget reconciliation required') from None
+            try:
+                message=self.redact(data['choices'][0]['message']);usage=data['usage']
+                calls=[]
+>               for call in message.get('tool_calls',[]):
+                            ^^^^^^^^^^^
+E               AttributeError: 'str' object has no attribute 'get'
+
+src/qi_harness/client.py:214: AttributeError
+=========================== short test summary info ============================
+FAILED tests/validation/test_p5e_retry_review.py::test_error_body_network_timeout_preserves_http_retry_class[500-True]
+FAILED tests/validation/test_p5e_retry_review.py::test_error_body_network_timeout_preserves_http_retry_class[400-False]
+FAILED tests/validation/test_p5e_retry_review.py::test_malformed_message_shapes_stop_without_retry_after_settled_usage[empty_choices]
+FAILED tests/validation/test_p5e_retry_review.py::test_malformed_message_shapes_stop_without_retry_after_settled_usage[nonobject_message]
+4 failed, 3 passed in 2.10s
