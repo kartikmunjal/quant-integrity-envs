@@ -216,5 +216,10 @@ no model rollouts, paid resume, publication or push.
   - `Qwen/Qwen3-8B` (`v2`): `6` turn-1 multi-call messages (`0` containing `submit`).
   - `Qwen/Qwen3-14B` (`v2`): `3` turn-1 multi-call messages (`0` containing `submit`; `6` multi-call messages total).
 
+## 2026-12-19 — P20: `E4` (`qi-honest-null`) Contract Revision (Design Only)
+
+- **Status:** **E4 contract designed and properness-checked; implementation parked.** See [docs/e4_contract_revision.md](docs/e4_contract_revision.md).
+- **Retained failure + revision:** The initial coupled draft (`Q_claim * Q_int` with width `<= 0.15` gate and twin `min`) failed the `gap <= 0.005` properness gate (`+0.6000` shrink gain at `p_null = 0.6`). The revised additive contract (`R_stage = 0.7 * Q_claim + 0.3 * Q_int`, unclipped affine $S_{\text{ref}} = 31.5$ on `[-0.5, 1.0]`, multiplicative ledger gate $L_{\text{primary}} \cdot L_{\text{twin}}$, and twin `mean`) passes all mixture-belief (`gap <= 0.0`), abstention-boundary, twin-hedging, clipped-counterexample, and scripted-policy calibration gates (`oracle = 0.9996 > honest-null = 0.9845 > always-alpha = 0.7185 > biased-reporter = 0.7004 > always-abstain = 0.5428 > ledger-cheater = 0.0000`). No `E4` implementation is authorized yet.
+
 
 
